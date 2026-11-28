@@ -4,7 +4,7 @@
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<IsTestProject>true</IsTestProject>
 		<LangVersion>Latest</LangVersion>
-		<TargetFramework>net10.0-windows</TargetFramework>
+		<TargetFramework>net11.0-windows</TargetFramework>
 	</PropertyGroup>
 
 	<ItemGroup>
