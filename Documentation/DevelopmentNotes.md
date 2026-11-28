@@ -265,3 +265,5 @@ Email.ToolKit has a local workaround that represents these fields as an ordinary
 ## Building
 	For one-off builds, use:
 		MSBuild.exe -p:Configuration=Release;DebugType=embedded;IncludeNativeLibrariesForSelfExtract=true;PublishDir=%CD%\Release\win-x64;PublishDocumentationFiles=false;PublishReadyToRun=true;PublishSingleFile=true;RuntimeIdentifier=win-x64;SelfContained=true -restore -t:Publish ToolKit.Application
+Export EMLs
+	Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment  %USERPROFILE%\Data\Emails
