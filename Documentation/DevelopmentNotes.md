@@ -267,3 +267,9 @@ Email.ToolKit has a local workaround that represents these fields as an ordinary
 		MSBuild.exe -p:Configuration=Release;DebugType=embedded;IncludeNativeLibrariesForSelfExtract=true;PublishDir=%CD%\Release\win-x64;PublishDocumentationFiles=false;PublishReadyToRun=true;PublishSingleFile=true;RuntimeIdentifier=win-x64;SelfContained=true -restore -t:Publish ToolKit.Application
 Export EMLs
 	Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment  %USERPROFILE%\Data\Emails
+Integrate Outlook 365
+	Microsoft Hell
+		Microsoft 365 Developer Program
+		https://developer.microsoft.com/en-us/microsoft-365/profile
+		https://outlook.live.com/mail/
+		https://account.microsoft.com/profile/?refd=account.microsoft.com

@@ -1,3 +1,7 @@
+Clean Up build.cmd
+Integrate Outlook 365
+Process processed.txt list
+
 # Email.ToolKit Tasks
 
 This backlog contains unfinished work, not release commitments. Remove completed entries after recording significant changes in [release notes](ReleaseNotes.txt) and durable decisions in the existing reference documents. Routine validation logs do not need a permanent task record.
