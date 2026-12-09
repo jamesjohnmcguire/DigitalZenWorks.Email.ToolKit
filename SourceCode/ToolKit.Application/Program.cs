@@ -73,7 +73,7 @@ internal static class Program
 		List<Command> commands = GetCommands();
 
 		CommandLineInstance commandLine =
-			new(commands, arguments, InferCommand);
+			new(commands, arguments, InferCommand, Commands.ValidateTimeout);
 
 		commandLine.UseLog = true;
 		commandLine.UsageStatement =
@@ -229,13 +229,14 @@ internal static class Program
 			"List all entry IDs of items in a given folder");
 		commands.Add(listIds);
 
-		CommandOption count = new("c", "count");
+		CommandOption count = new("c", "count", true);
 		options = [count];
 		Command listTopSenders = new(
 			"list-top-senders",
 			options,
 			1,
 			"List the top senders of a given store");
+		listTopSenders.Validator = Commands.ValidateCount;
 		commands.Add(listTopSenders);
 
 		Command listTotalDuplicates = new(

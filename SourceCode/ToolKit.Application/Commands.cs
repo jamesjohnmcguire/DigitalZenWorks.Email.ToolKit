@@ -20,8 +20,8 @@ using Microsoft.Office.Interop.Outlook;
 /// Implements the Outlook command-line operations.
 /// </summary>
 /// <remarks>
-/// The dispatcher validates command syntax. Each handler validates its
-/// timeout option before attempting an Outlook connection.
+/// The dispatcher validates command syntax and option values, using the
+/// validators here, before any handler attempts an Outlook connection.
 /// </remarks>
 internal static class Commands
 {
@@ -627,6 +627,61 @@ internal static class Commands
 	}
 
 	/// <summary>
+	/// Validates the optional top senders count.
+	/// </summary>
+	/// <param name="command">The command with the optional count value.
+	/// </param>
+	/// <returns>Null if the count is valid; otherwise, the error message.
+	/// </returns>
+	internal static string ValidateCount(Command command)
+	{
+		string errorMessage = null;
+		CommandOption optionFound = command.GetOption("c", "count");
+
+		if (optionFound != null)
+		{
+			bool isValid =
+				IsIntegerInRange(optionFound.Parameter, 1, int.MaxValue);
+
+			if (isValid == false)
+			{
+				errorMessage =
+					"The --count (-c) value must be a positive integer.";
+			}
+		}
+
+		return errorMessage;
+	}
+
+	/// <summary>
+	/// Validates the optional Outlook probe timeout.
+	/// </summary>
+	/// <param name="command">The command with the optional timeout value.
+	/// </param>
+	/// <returns>Null if the timeout is valid; otherwise, the error message.
+	/// </returns>
+	internal static string ValidateTimeout(Command command)
+	{
+		string errorMessage = null;
+		CommandOption optionFound = command.GetOption("t", "timeout");
+
+		if (optionFound != null)
+		{
+			int maxTimeoutSeconds = int.MaxValue / 1000;
+			bool isValid = IsIntegerInRange(
+				optionFound.Parameter, 0, maxTimeoutSeconds);
+
+			if (isValid == false)
+			{
+				errorMessage = "The --timeout (-t) value must be an integer " +
+					"between 0 and 2147483 seconds.";
+			}
+		}
+
+		return errorMessage;
+	}
+
+	/// <summary>
 	/// Resolves the optional source encoding supplied by the command.
 	/// </summary>
 	/// <param name="command">The command with the encoding option.</param>
@@ -655,50 +710,48 @@ internal static class Commands
 
 		if (optionFound != null)
 		{
-			int maxTimeoutSeconds = int.MaxValue / 1000;
-
-			bool validTimeout = int.TryParse(
+			// ValidateTimeout has already accepted this value.
+			timeoutSeconds = int.Parse(
 				optionFound.Parameter,
 				NumberStyles.Integer,
-				CultureInfo.InvariantCulture,
-				out timeoutSeconds);
-
-			if (validTimeout == false || timeoutSeconds < 0 ||
-				timeoutSeconds > maxTimeoutSeconds)
-			{
-				Log.Error("The --timeout (-t) value must be an integer " +
-					"between 0 and 2147483 seconds.");
-
-				timeoutSeconds = -1;
-			}
+				CultureInfo.InvariantCulture);
 		}
 
 		return timeoutSeconds;
 	}
 
+	private static bool IsIntegerInRange(
+		string value, int minimum, int maximum)
+	{
+		bool isParsed = int.TryParse(
+			value,
+			NumberStyles.Integer,
+			CultureInfo.InvariantCulture,
+			out int number);
+
+		bool isInRange = isParsed == true &&
+			number >= minimum && number <= maximum;
+
+		return isInRange;
+	}
+
 	/// <summary>
-	/// Validates the optional probe timeout and connects to Outlook.
+	/// Connects to Outlook, with the optional probe timeout.
 	/// </summary>
 	/// <param name="outlook">The service used to connect to Outlook.</param>
 	/// <param name="command">The command with the optional timeout value.
 	/// </param>
-	/// <returns>True when the timeout is valid and connection succeeds.
-	/// </returns>
+	/// <returns>True when the connection succeeds.</returns>
 	private static bool OutlookConnect(
 		IOutlookService outlook, Command command)
 	{
-		bool connected = false;
-
 		int timeoutSeconds = GetTimeOutSeconds(command);
 
-		if (timeoutSeconds >= 0)
-		{
-			connected = outlook.Connect(timeoutSeconds);
+		bool connected = outlook.Connect(timeoutSeconds);
 
-			if (connected == false)
-			{
-				Log.Error("Unable to Continue");
-			}
+		if (connected == false)
+		{
+			Log.Error("Unable to Continue");
 		}
 
 		return connected;
