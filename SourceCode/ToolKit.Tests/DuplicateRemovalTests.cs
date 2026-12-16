@@ -133,6 +133,51 @@ internal sealed class DuplicateRemovalTests
 		Assert.That(data.GetDeletedCount(), Is.Zero);
 	}
 
+	/// <summary>The library must ignore flush during a dry run.</summary>
+	/// <param name="useAsync">Whether to use asynchronous removal.</param>
+	/// <param name="usePath">Whether to call the store-path overload.</param>
+	/// <returns>The asynchronous test.</returns>
+	/// <remarks>The command line has its own guard, so this calls the library
+	/// directly. Account overloads are not called, as they would process
+	/// every store attached to the profile.</remarks>
+	[TestCase(false, false)]
+	[TestCase(false, true)]
+	[TestCase(true, false)]
+	[TestCase(true, true)]
+	public async Task RemoveDuplicatesDryRunIgnoresFlush(
+		bool useAsync, bool usePath)
+	{
+		using DuplicateTestData data = new();
+		data.CreateDeletedContents();
+
+		await data.RemoveStoreDuplicatesAsync(useAsync, usePath, true)
+			.ConfigureAwait(true);
+
+		Assert.That(data.GetDeletedCount(), Is.EqualTo(1));
+		Assert.That(data.GetDeletedFolderCount(), Is.EqualTo(1));
+	}
+
+	/// <summary>Flush must still empty Deleted Items outside a dry run.</summary>
+	/// <param name="useAsync">Whether to use asynchronous removal.</param>
+	/// <returns>The asynchronous test.</returns>
+	[TestCase(false)]
+	[TestCase(true)]
+	public async Task RemoveDuplicatesFlushEmptiesDeletedItems(bool useAsync)
+	{
+		using DuplicateTestData data = new();
+		data.CreateDeletedContents();
+
+		await data.RemoveStoreDuplicatesAsync(useAsync, false, false)
+			.ConfigureAwait(true);
+
+		Assert.That(data.GetDeletedCount(), Is.Zero);
+
+		// Outlook can briefly report a deleted folder after Delete returns.
+		Assert.That(
+			() => data.GetDeletedFolderCount(),
+			Is.Zero.After(2000, 50));
+	}
+
 	/// <summary>A dry run must preserve every original item.</summary>
 	/// <param name="useAsync">Whether to use asynchronous removal.</param>
 	/// <returns>The asynchronous test.</returns>

@@ -178,7 +178,7 @@ public sealed class OutlookAccount
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	public void RemoveDuplicates(bool dryRun, bool flush)
 	{
 		OutlookStore outlookStorage = new(this);
@@ -198,7 +198,7 @@ public sealed class OutlookAccount
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	/// <returns>A <see cref="Task"/> representing the asynchronous
 	/// operation.</returns>
 	public async Task RemoveDuplicatesAsync(bool dryRun, bool flush)

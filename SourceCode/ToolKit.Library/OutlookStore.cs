@@ -1117,7 +1117,7 @@ public class OutlookStore
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	public void RemoveDuplicates(string storePath, bool dryRun, bool flush)
 	{
 		Store store = outlookSession.GetStore(storePath);
@@ -1136,7 +1136,7 @@ public class OutlookStore
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	public void RemoveDuplicates(Store store, bool dryRun, bool flush)
 	{
 		if (store != null)
@@ -1150,7 +1150,7 @@ public class OutlookStore
 			int removedDuplicates =
 				outlookFolder.RemoveDuplicates(rootFolder, dryRun);
 
-			if (flush == true)
+			if (flush == true && dryRun == false)
 			{
 				EmptyDeletedItemsFolder(store);
 			}
@@ -1173,7 +1173,7 @@ public class OutlookStore
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	/// <returns>A <see cref="Task"/> representing the asynchronous
 	/// operation.</returns>
 	public async Task RemoveDuplicatesAsync(
@@ -1196,7 +1196,7 @@ public class OutlookStore
 	/// <param name="dryRun">Indicates whether this is a 'dry run'
 	/// or not.</param>
 	/// <param name="flush">Indicates whether to empty the deleted items
-	/// folder.</param>
+	/// folder. Ignored during a dry run.</param>
 	/// <returns>A <see cref="Task"/> representing the asynchronous
 	/// operation.</returns>
 	public async Task RemoveDuplicatesAsync(
@@ -1215,7 +1215,7 @@ public class OutlookStore
 				outlookFolder.RemoveDuplicatesAsync(
 					rootFolder, dryRun).ConfigureAwait(false);
 
-			if (flush == true)
+			if (flush == true && dryRun == false)
 			{
 				EmptyDeletedItemsFolder(store);
 			}

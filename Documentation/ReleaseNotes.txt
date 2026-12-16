@@ -5,6 +5,12 @@ Outlook store paths
   links in parent directories. Store lookup and path-based removal accept
   either the alias or the resolved path.
 
+Dry runs
+- Do not empty Deleted Items when RemoveDuplicates or RemoveDuplicatesAsync
+  is called with both dryRun and flush. Previously, library callers could
+  permanently lose those items and folders. The command line already
+  ignored flush during a dry run.
+
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
   application, which now require its command validator support.

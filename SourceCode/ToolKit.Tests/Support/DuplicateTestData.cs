@@ -160,6 +160,46 @@ internal sealed class DuplicateTestData : IDisposable
 	}
 
 	/// <summary>
+	/// Creates one item and one folder directly in the test's Deleted Items.
+	/// </summary>
+	/// <remarks>Fails before any flush if Outlook resolves Deleted Items to
+	/// another store. A post is saved in place, whereas imported mail passes
+	/// through the profile's default store.</remarks>
+	public void CreateDeletedContents()
+	{
+		Outlook.MAPIFolder deleted = OpenDeletedFolder();
+		Outlook.Items items = deleted.Items;
+		Outlook.Folders folders = deleted.Folders;
+
+		try
+		{
+			Outlook.PostItem post = (Outlook.PostItem)items.Add(
+				Outlook.OlItemType.olPostItem);
+
+			try
+			{
+				post.Subject = "Flush safety item";
+				post.Save();
+			}
+			finally
+			{
+				Release(post);
+			}
+
+			Outlook.MAPIFolder folder = folders.Add("Flush safety folder");
+			Release(folder);
+		}
+		finally
+		{
+			Release(folders, items, deleted);
+		}
+
+		// The collection used for Add can report a stale count, so read anew.
+		Assert.That(GetDeletedCount(), Is.EqualTo(1));
+		Assert.That(GetDeletedFolderCount(), Is.EqualTo(1));
+	}
+
+	/// <summary>
 	/// Places a sentinel explicitly in the test's Deleted Items.
 	/// </summary>
 	/// <returns>The moved, test-owned mail item.</returns>
@@ -282,6 +322,23 @@ internal sealed class DuplicateTestData : IDisposable
 		}
 	}
 
+	/// <summary>Reads the test store's Deleted Items folder count.</summary>
+	/// <returns>The count of folders directly in Deleted Items.</returns>
+	public int GetDeletedFolderCount()
+	{
+		Outlook.MAPIFolder deleted = OpenDeletedFolder();
+		Outlook.Folders folders = deleted.Folders;
+
+		try
+		{
+			return folders.Count;
+		}
+		finally
+		{
+			Release(folders, deleted);
+		}
+	}
+
 	/// <summary>
 	/// Reads survivors directly, independently of the hash code.
 	/// </summary>
@@ -346,6 +403,41 @@ internal sealed class DuplicateTestData : IDisposable
 		return Task.FromResult(count);
 	}
 
+	/// <summary>Exercises store-level removal with flush requested.</summary>
+	/// <param name="useAsync">Whether to use the asynchronous path.</param>
+	/// <param name="usePath">Whether to call the store-path overload.</param>
+	/// <param name="dryRun">Whether deletion is disabled.</param>
+	/// <returns>The asynchronous operation.</returns>
+	public async Task RemoveStoreDuplicatesAsync(
+		bool useAsync, bool usePath, bool dryRun)
+	{
+		OutlookStore remover = new(Session);
+		Outlook.MAPIFolder folder = OpenFolder();
+		Outlook.Store store = folder.Store;
+
+		try
+		{
+			if (useAsync == true && usePath == true)
+			{
+				await remover.RemoveDuplicatesAsync(StorePath, dryRun, true)
+					.ConfigureAwait(true);
+			}
+			else if (useAsync == true)
+			{
+				await remover.RemoveDuplicatesAsync(store, dryRun, true)
+					.ConfigureAwait(true);
+			}
+			else
+			{
+				RunSynchronousRemoval(remover, store, usePath, dryRun);
+			}
+		}
+		finally
+		{
+			Release(store, folder);
+		}
+	}
+
 	private void AddAttachment(
 		Outlook.MailItem item, string directory, string name, byte[] bytes)
 	{
@@ -365,6 +457,42 @@ internal sealed class DuplicateTestData : IDisposable
 		finally
 		{
 			Release(attachments);
+		}
+	}
+
+	private Outlook.MAPIFolder OpenDeletedFolder()
+	{
+		Outlook.MAPIFolder folder = OpenFolder();
+		Outlook.Store store = folder.Store;
+
+		try
+		{
+			Outlook.MAPIFolder deleted = store.GetDefaultFolder(
+				Outlook.OlDefaultFolders.olFolderDeletedItems);
+
+			Assert.That(
+				deleted.StoreID,
+				Is.EqualTo(StoreId),
+				"Never flush Deleted Items outside the test-owned store.");
+
+			return deleted;
+		}
+		finally
+		{
+			Release(store, folder);
+		}
+	}
+
+	private void RunSynchronousRemoval(
+		OutlookStore remover, Outlook.Store store, bool usePath, bool dryRun)
+	{
+		if (usePath == true)
+		{
+			remover.RemoveDuplicates(StorePath, dryRun, true);
+		}
+		else
+		{
+			remover.RemoveDuplicates(store, dryRun, true);
 		}
 	}
 }
