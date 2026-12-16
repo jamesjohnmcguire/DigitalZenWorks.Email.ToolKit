@@ -60,6 +60,7 @@ These require design review; they do not authorize breaking changes in 1.x.
 
 - [ ] Continue profile support exploration from branch `profile-info`; determine its release scope separately from the version 2 ownership design.
 - [ ] Broaden contacts/calendar/report migration and duplicate detection.
+- [ ] Add an option to normalize stored email bodies, such as transport-mangled line wrapping and quote prefixes in older replies and forwards. Keep this opt-in and separate from comparison-only normalization, which does not modify items; provide a preview and a way to recover the original before rewriting.
 - [ ] Evaluate MBOX, Novell, MsMail, and EMC import requirements; some belong to other email projects.
 - [ ] Consider configurable reserved folders, sender-based moves, attachment export, folder sorting, and Outlook rules.
 - [ ] Evaluate UI, installer, add-in, configuration, and promotion work against demand. Justify native MAPI/performance work with measurements.
