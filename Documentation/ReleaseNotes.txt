@@ -5,6 +5,10 @@ Outlook store paths
   links in parent directories. Store lookup and path-based removal accept
   either the alias or the resolved path.
 
+Dependency compatibility
+- Update CommandLine.Commands to 1.6.0 for Release builds of the
+  application, which now require its command validator support.
+
 Release 1.14.1
 
 Library compatibility

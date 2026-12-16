@@ -46,7 +46,7 @@
 		<ProjectReference Include="../CommandLineCommands/CommandLineCommands/DigitalZenWorks.CommandLine.Commands.csproj" />
 	</ItemGroup>
 	<ItemGroup Condition="'$(Configuration)'=='Release'">
-		<PackageReference Include="DigitalZenWorks.CommandLine.Commands" Version="1.5.23" />
+		<PackageReference Include="DigitalZenWorks.CommandLine.Commands" Version="1.6.0" />
 	</ItemGroup>
 
 	<ItemGroup>
