@@ -268,8 +268,40 @@ Email.ToolKit has a local workaround that represents these fields as an ordinary
 Export EMLs
 	Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment  %USERPROFILE%\Data\Emails
 Integrate Outlook 365
-	Microsoft Hell
+	Accounts
+		Outlook Graph Development
+		entra.microsoft.com
+		other?	c74db627-a729-481b-a967-ecd3abb98f3e
+		Tenant Name	Default Directory
+		Tenant ID	125ae808-ea07-472a-aca8-21d76c309e96
+
+		Display name	Graph Development
+		Application (client) ID	d74afb86-f2f5-46b7-8f66-639c4bd597c4
+		Object ID	5c68d3e6-9652-4eff-b39d-f80d30a2ccc6
+		Directory (tenant) ID	125ae808-ea07-472a-aca8-21d76c309e96
+
+		account.live.com/acsr
+
+		https://outlook.live.com/mail/
+		https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/quickStartType~/null/sourceType/Microsoft_AAD_IAM/appId/d74afb86-f2f5-46b7-8f66-639c4bd597c4/objectId/5c68d3e6-9652-4eff-b39d-f80d30a2ccc6/isMSAApp~/false/defaultBlade/Overview/appSignInAudience/AzureADMyOrg/servicePrincipalCreated~/true
+	Microsoft Login Hell
 		Microsoft 365 Developer Program
 		https://developer.microsoft.com/en-us/microsoft-365/profile
 		https://outlook.live.com/mail/
 		https://account.microsoft.com/profile/?refd=account.microsoft.com
+
+		entra.microsoft.com
+		login.microsoftonline.com
+	Code
+		using Azure.Identity;
+		using Microsoft.Graph;
+
+		var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
+		{
+			ClientId = "<your-app-id>",
+			TenantId = "consumers",
+			RedirectUri = new Uri("http://localhost")
+		});
+
+		var graph = new GraphServiceClient(credential, new[] { "Mail.ReadWrite" });
+		var messages = await graph.Me.Messages.GetAsync(r => r.QueryParameters.Top = 5);
