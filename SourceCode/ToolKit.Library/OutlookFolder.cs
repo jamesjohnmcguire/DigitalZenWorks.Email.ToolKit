@@ -1106,21 +1106,12 @@ public class OutlookFolder
 
 		if (folder != null)
 		{
-			if (folder.Folders.Count == 0 && folder.Items.Count == 0)
-			{
-				bool isReservedFolder = IsReservedFolder(folder);
+			bool canDelete = CanSafelyDelete(folder);
 
-				if (isReservedFolder == true)
-				{
-					string name = folder.Name;
-					Log.Warn("Not deleting reserved folder: " +
-						name);
-				}
-				else
-				{
-					folder.Delete();
-					isDeleted = true;
-				}
+			if (canDelete == true)
+			{
+				folder.Delete();
+				isDeleted = true;
 			}
 		}
 
@@ -1451,6 +1442,29 @@ public class OutlookFolder
 		return hashTable;
 	}
 
+	private static bool CanSafelyDelete(MAPIFolder folder)
+	{
+		bool canDelete = false;
+
+		if (folder.Folders.Count == 0 && folder.Items.Count == 0)
+		{
+			bool isReservedFolder = IsReservedFolder(folder);
+
+			if (isReservedFolder == true)
+			{
+				string name = folder.Name;
+				Log.Warn("Not deleting reserved folder: " +
+					name);
+			}
+			else
+			{
+				canDelete = true;
+			}
+		}
+
+		return canDelete;
+	}
+
 	private static bool DoesSiblingFolderExist(
 		MAPIFolder folder, string folderName)
 	{
@@ -1681,14 +1695,28 @@ public class OutlookFolder
 		Log.Error(exception.ToString());
 	}
 
-	private static bool MergeDeletedItemsFolder(MAPIFolder folder)
+	private static bool MergeDeletedItemsFolder(
+		MAPIFolder folder, bool dryRun)
 	{
 		bool removed = false;
 		string name = folder.Name;
 
 		if (DeletedFolders.Contains(name))
 		{
-			removed = SafeDelete(folder);
+			if (dryRun == true)
+			{
+				removed = CanSafelyDelete(folder);
+
+				if (removed == true)
+				{
+					string path = GetFolderPath(folder);
+					Log.Info("At: " + path + " WOULD delete empty folder");
+				}
+			}
+			else
+			{
+				removed = SafeDelete(folder);
+			}
 		}
 
 		return removed;
@@ -2170,7 +2198,7 @@ public class OutlookFolder
 		int processed = 0;
 		CheckForDuplicateFolders(folder, dryRun);
 
-		bool removed = MergeDeletedItemsFolder(folder);
+		bool removed = MergeDeletedItemsFolder(folder, dryRun);
 
 		if (removed == false)
 		{
@@ -2209,7 +2237,7 @@ public class OutlookFolder
 		await CheckForDuplicateFoldersAsync(folder, dryRun).
 			ConfigureAwait(false);
 
-		bool removed = MergeDeletedItemsFolder(folder);
+		bool removed = MergeDeletedItemsFolder(folder, dryRun);
 
 		if (removed == false)
 		{

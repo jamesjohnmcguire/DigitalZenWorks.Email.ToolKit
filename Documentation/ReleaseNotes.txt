@@ -10,6 +10,8 @@ Dry runs
   is called with both dryRun and flush. Previously, library callers could
   permanently lose those items and folders. The command line already
   ignored flush during a dry run.
+- Do not delete empty nested Deleted Items or Deleted Messages folders
+  during a merge-folders dry run. Log what would be deleted instead.
 
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
