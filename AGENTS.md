@@ -203,7 +203,7 @@ Prefer deterministic unit tests for service and orchestration behavior.
 Use fakes at established abstraction boundaries such as `IOutlookFactory`,
 `IOutlookConnection`, and `IOutlookSession`.
 
-Do not create fake Outlook COM objects merely to satisfy unit tests.
+Do not create fake Outlook COM objects merely to satisfy unit tests. Fake COM objects do not reproduce Outlook's delayed counts, silent failures, or RCW lifetime. They may be used for throwaway diagnosis. Committed tests should exercise extracted pure logic, or real Outlook.
 
 Do not change production methods to `virtual`, widen visibility, or introduce
 inheritance solely to manufacture a test seam unless there is a strong design
