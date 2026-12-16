@@ -13,6 +13,11 @@ Dry runs
 - Do not delete empty nested Deleted Items or Deleted Messages folders
   during a merge-folders dry run. Log what would be deleted instead.
 
+Folder removal
+- Report failure from SafeDelete when Outlook returns from Delete without
+  deleting the folder, and log a warning. Empty-folder removal counts no
+  longer include these folders.
+
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
   application, which now require its command validator support.

@@ -1100,6 +1100,9 @@ public class OutlookFolder
 	/// <param name="folder">The folder to delete.</param>
 	/// <returns>Indicates whether the folder was actually deleted
 	/// or not.</returns>
+	/// <remarks>Outlook can return from Delete without deleting, for example
+	/// when Deleted Items already holds many folders of the same name. The
+	/// removal is therefore confirmed, waiting up to about a second.</remarks>
 	public static bool SafeDelete(MAPIFolder folder)
 	{
 		bool isDeleted = false;
@@ -1110,8 +1113,7 @@ public class OutlookFolder
 
 			if (canDelete == true)
 			{
-				folder.Delete();
-				isDeleted = true;
+				isDeleted = DeleteAndConfirm(folder);
 			}
 		}
 
@@ -1465,6 +1467,31 @@ public class OutlookFolder
 		return canDelete;
 	}
 
+	private static bool DeleteAndConfirm(MAPIFolder folder)
+	{
+		bool isDeleted = true;
+		MAPIFolder parent = GetParent(folder);
+		string name = folder.Name;
+
+		folder.Delete();
+
+		if (parent != null)
+		{
+			isDeleted = WaitForRemoval(parent, name);
+
+			if (isDeleted == false)
+			{
+				string parentPath = GetFolderPath(parent);
+				Log.Warn("At: " + parentPath +
+					" Outlook did not delete folder: " + name);
+			}
+
+			Marshal.ReleaseComObject(parent);
+		}
+
+		return isDeleted;
+	}
+
 	private static bool DoesSiblingFolderExist(
 		MAPIFolder folder, string folderName)
 	{
@@ -1769,6 +1796,35 @@ public class OutlookFolder
 		}
 
 		return path;
+	}
+
+	private static bool WaitForRemoval(MAPIFolder parent, string name)
+	{
+		// Delete neither throws when it fails nor always updates immediately.
+		const int maximumAttempts = 20;
+		const int delayMilliseconds = 50;
+
+		bool removed = false;
+
+		for (int attempt = 1; attempt <= maximumAttempts; attempt++)
+		{
+			MAPIFolder remaining = GetSubFolder(parent, name);
+
+			if (remaining == null)
+			{
+				removed = true;
+				break;
+			}
+
+			Marshal.ReleaseComObject(remaining);
+
+			if (attempt < maximumAttempts)
+			{
+				System.Threading.Thread.Sleep(delayMilliseconds);
+			}
+		}
+
+		return removed;
 	}
 
 	private void AddItemHashToTable(object item)
