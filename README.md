@@ -228,6 +228,10 @@ for the timeout boundary, ownership rules, and connection diagnostics.
 The NuGet package includes XML documentation for member details through
 IntelliSense and IDE API browsing.
 
+### Hash values
+
+`OutlookItem.Hash` and `OutlookItem.GetHashAsync` return an opaque value for finding duplicates, not a permanent identifier. It can change between library versions, comparison options, runtimes, cultures, time zones, and Outlook configurations. Do not persist it; recalculate before comparing. The use of SHA-256 does not make the value stable, as the data being hashed can change.
+
 ### Existing migration APIs
 
 The static migration entry points remain available:

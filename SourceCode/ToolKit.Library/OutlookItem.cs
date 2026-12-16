@@ -50,6 +50,10 @@ public class OutlookItem : IContentItem
 	/// Gets the item's hash text.
 	/// </summary>
 	/// <value>The item's hash stext.</value>
+	/// <remarks>An opaque value for finding duplicates, not a permanent
+	/// identifier. It can change between library versions, comparison
+	/// options, runtimes, cultures, time zones, and Outlook configurations.
+	/// Do not persist it; recalculate before comparing.</remarks>
 	public string Hash
 	{
 		get
@@ -649,6 +653,10 @@ public class OutlookItem : IContentItem
 	/// </summary>
 	/// <param name="mapiItem">The items to compute.</param>
 	/// <returns>The item's hash encoded in base 64.</returns>
+	/// <remarks>An opaque value for finding duplicates, not a permanent
+	/// identifier. It can change between library versions, comparison
+	/// options, runtimes, cultures, time zones, and Outlook configurations.
+	/// Do not persist it; recalculate before comparing.</remarks>
 	public static async Task<string> GetHashAsync(object mapiItem)
 	{
 		string hashBase64 = null;

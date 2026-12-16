@@ -18,6 +18,10 @@ Folder removal
   deleting the folder, and log a warning. Empty-folder removal counts no
   longer include these folders.
 
+Hash values
+- Document that hash values are not permanent identifiers and should not
+  be persisted. Recalculate them before comparing.
+
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
   application, which now require its command validator support.

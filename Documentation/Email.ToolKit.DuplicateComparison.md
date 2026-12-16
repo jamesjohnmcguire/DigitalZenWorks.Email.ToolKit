@@ -20,6 +20,8 @@ proof of C#/native equivalence. Property selection, encoding, normalization,
 ordering, and serialization all matter. No algorithm/profile version is
 currently embedded in the returned hash string.
 
+Do not persist hashes. They are opaque values that can change between library versions, comparison options, runtimes, cultures, time zones, and Outlook configurations; recalculate before comparing.
+
 ## Current mail inputs
 
 The source of truth is [OutlookMail.GetProperties][mail-source], together
