@@ -1029,8 +1029,11 @@ public class OutlookFolder
 	/// Remove folder from PST store.
 	/// </summary>
 	/// <param name="folder">The folder to remove.</param>
-	/// <param name="subFolderIndex">The index of the sub-folder.</param>
+	/// <param name="subFolderIndex">Ignored, as it can name another folder.
+	/// Retained for compatibility.</param>
 	/// <param name="force">Whether to force the removal.</param>
+	/// <remarks>Removal is permanent. Unlike <see cref="SafeDelete"/>, it
+	/// does not move the folder to Deleted Items.</remarks>
 	public static void RemoveFolder(
 		MAPIFolder folder,
 		int subFolderIndex,
@@ -1070,7 +1073,11 @@ public class OutlookFolder
 
 					MAPIFolder parentFolder = GetParent(folder);
 
-					parentFolder?.Folders.Remove(subFolderIndex);
+					if (parentFolder != null)
+					{
+						RemoveFromParent(parentFolder, folder);
+						Marshal.ReleaseComObject(parentFolder);
+					}
 				}
 			}
 		}
@@ -1080,7 +1087,8 @@ public class OutlookFolder
 	/// Remove folder from PST store.
 	/// </summary>
 	/// <param name="path">The path of current folder.</param>
-	/// <param name="subFolderIndex">The index of the sub-folder.</param>
+	/// <param name="subFolderIndex">Ignored, as it can name another folder.
+	/// Retained for compatibility.</param>
 	/// <param name="subFolder">The sub-folder.</param>
 	/// <param name="force">Whether to force the removal.</param>
 	[Obsolete("Use RemoveFolder(subFolder, subFolderIndex, force) " +
@@ -1508,6 +1516,29 @@ public class OutlookFolder
 		return folderExists;
 	}
 
+	private static int GetFolderIndex(Folders folders, string entryId)
+	{
+		int folderIndex = 0;
+		int count = folders.Count;
+
+		// Office uses 1 based indexes from VBA.
+		for (int index = 1; index <= count; index++)
+		{
+			MAPIFolder candidate = folders[index];
+			string candidateId = candidate.EntryID;
+
+			Marshal.ReleaseComObject(candidate);
+
+			if (entryId.Equals(candidateId, StringComparison.OrdinalIgnoreCase))
+			{
+				folderIndex = index;
+				break;
+			}
+		}
+
+		return folderIndex;
+	}
+
 	private static MAPIFolder GetPathFolder(
 		Store store, string path, bool justParent)
 	{
@@ -1774,6 +1805,34 @@ public class OutlookFolder
 		}
 
 		return Task.FromResult(count);
+	}
+
+	private static void RemoveFromParent(MAPIFolder parent, MAPIFolder folder)
+	{
+		string entryId = folder.EntryID;
+		Folders siblings = parent.Folders;
+
+		try
+		{
+			// Remove is permanent, so find and remove within one collection
+			// rather than trusting an index obtained earlier.
+			int index = GetFolderIndex(siblings, entryId);
+
+			if (index > 0)
+			{
+				siblings.Remove(index);
+			}
+			else
+			{
+				string parentPath = GetFolderPath(parent);
+				Log.Warn("At: " + parentPath +
+					" Folder to remove was not found: " + folder.Name);
+			}
+		}
+		finally
+		{
+			Marshal.ReleaseComObject(siblings);
+		}
 	}
 
 	private static string RemoveStoreFromPath(string path)

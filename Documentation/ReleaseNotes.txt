@@ -18,6 +18,12 @@ Folder removal
   deleting the folder, and log a warning. Empty-folder removal counts no
   longer include these folders.
 
+Folder identity
+- Make RemoveFolder remove the folder it was given and checked. It
+  previously removed whichever sibling was at the supplied index, which
+  permanently deleted that folder and its contents if the index was
+  wrong. The index parameter is now ignored.
+
 Hash values
 - Document that hash values are not permanent identifiers and should not
   be persisted. Recalculate them before comparing.
