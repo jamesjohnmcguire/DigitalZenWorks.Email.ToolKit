@@ -24,6 +24,11 @@ Folder identity
   permanently deleted that folder and its contents if the index was
   wrong. The index parameter is now ignored.
 
+Duplicate comparison documentation
+- List every mail property as compared, compared only when strict, or not
+  compared, with its MAPI counterpart. See
+  Documentation/Email.ToolKit.DuplicateComparison.md.
+
 Hash values
 - Document that hash values are not permanent identifiers and should not
   be persisted. Recalculate them before comparing.

@@ -18,6 +18,7 @@ It is a useful utility for converting email storage from Outlook Express, Window
 | --- | --- |
 | Using the NuGet library | [API overview](#library-and-api-usage) |
 | Connection behavior | [Outlook lifecycle](Documentation/OutlookLifecycle.md) |
+| Properties compared for duplicates | [Duplicate comparison](Documentation/Email.ToolKit.DuplicateComparison.md) |
 | Maintaining this repository | [Maintainer notes][maintainer-notes] |
 | Release changes | [Release notes](Documentation/ReleaseNotes.txt) |
 
