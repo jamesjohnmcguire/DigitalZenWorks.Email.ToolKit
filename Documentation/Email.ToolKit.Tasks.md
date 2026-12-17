@@ -28,6 +28,8 @@ See [maintainer notes](DevelopmentNotes.md), [Outlook lifecycle](OutlookLifecycl
 - [ ] Review PST-path handling outside `OutlookSession` before introducing another normalization helper.
 - [ ] Clarify delayed merge/move processing, folder paths, merge rules, command defaults, and version output for invalid-input versus explicit help.
 - [ ] Extend appointment/contact hash inventories and MAPI mappings in the duplicate comparison reference. Test body normalization, read-state differences, and repeated-message send times before changing comparison rules.
+- [ ] **Important:** Check the [possible gaps](Email.ToolKit.DuplicateComparison.md#not-compared) in duplicate comparison, starting with `Recipients` and `ReplyRecipients`: equal display names with different addresses can match unless the headers differ, so distinct messages could be deleted. Then check `RTFBody`, `InternetCodepage`, `FlagStatus`, `FlagIcon`, `FlagDueBy`, `Links`, and `PermissionTemplateGuid`. For each, reproduce a false match, then decide and record whether to compare it.
+- [ ] Add tests for the Outlook-to-MAPI property mappings, comparing each Outlook value with its raw MAPI value. Correct the comparison reference where they disagree, and leave mappings without meaningful test values marked unverified.
 
 ## Investigations needing reproduction
 
