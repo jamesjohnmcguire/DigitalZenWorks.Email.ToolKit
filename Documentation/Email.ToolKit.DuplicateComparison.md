@@ -140,11 +140,12 @@ This inventory covers all 98 properties of `MailItem`: 60 are used by the defaul
 - **Native, Collection:** a table, stream or set of properties.
 - **Native, None:** no stored counterpart is known.
 - **Mapping, Documented:** Microsoft's Outlook reference names this MAPI property for this Outlook property.
+- **Mapping, Tested:** the Outlook and raw values matched, using non-default values, on sampled mail or on a test post. Only the values and cases tried are proven.
 - **Mapping, Unverified, likely:** matched by Microsoft's name and description of the MAPI property.
 - **Mapping, Unverified, candidate:** related, but possibly incomplete or not what Outlook reads.
 - **Mapping, Unverified:** no counterpart was found.
 
-Names, types and IDs come from [MS-OXPROPS][ms-oxprops]. An asterisk marks a property absent from that specification, taken from the [MAPI canonical property reference][mapi-canonical] instead. No mapping has been tested against stored messages.
+Names, types and IDs come from [MS-OXPROPS][ms-oxprops]. An asterisk marks a property absent from that specification, taken from the [MAPI canonical property reference][mapi-canonical] instead. A read-only check of 717 stored messages and a test post supplied the Tested grades. Matching defaults alone was not counted as evidence.
 
 | Type | MAPI type | Code |
 | --- | --- | --- |
@@ -172,56 +173,56 @@ Names, types and IDs come from [MS-OXPROPS][ms-oxprops]. An asterisk marks a pro
 | B1 | `AutoForwarded` | `PidTagAutoForwarded` | `PR_AUTO_FORWARDED` | `PtypBoolean` | `0x0005` | Direct | Unverified, likely |  |
 | B2 | `AutoResolvedWinner` | None found | - | - | - | None | Unverified | Outlook's conflict-resolution result. |
 | B3 | `DeleteAfterSubmit` | `PidTagDeleteAfterSubmit` | `PR_DELETE_AFTER_SUBMIT` | `PtypBoolean` | `0x0E01` | Direct | Unverified, likely |  |
-| B4 | `IsMarkedAsTask` | `PidTagToDoItemFlags`<br>`PidTagFlagStatus` | `PR_TODO_ITEM_FLAGS`<br>`PR_FLAG_STATUS` | `PtypInteger32`<br>`PtypInteger32` | `0x0E2B`<br>`0x1090` | Derived | Unverified, candidate | Computed from follow-up state. |
-| B5 | `NoAging` | `PidLidAgingDontAgeMe` | `dispidAgingDontAgeMe` | `PtypBoolean` | `PSETID_Common`, `0x850E` | Direct | Unverified, likely |  |
+| B4 | `IsMarkedAsTask` | `PidTagToDoItemFlags`<br>`PidTagFlagStatus` | `PR_TODO_ITEM_FLAGS`<br>`PR_FLAG_STATUS` | `PtypInteger32`<br>`PtypInteger32` | `0x0E2B`<br>`0x1090` | Derived | Tested | Bit 0 of `PidTagToDoItemFlags` is set. |
+| B5 | `NoAging` | `PidLidAgingDontAgeMe` | `dispidAgingDontAgeMe` | `PtypBoolean` | `PSETID_Common`, `0x850E` | Direct | Tested |  |
 | B6 | `OriginatorDeliveryReportRequested` | `PidTagOriginatorDeliveryReportRequested` | `PR_ORIGINATOR_DELIVERY_REPORT_REQUESTED` | `PtypBoolean` | `0x0023` | Direct | Documented |  |
 | B7 | `ReadReceiptRequested` | `PidTagReadReceiptRequested` | `PR_READ_RECEIPT_REQUESTED` | `PtypBoolean` | `0x0029` | Direct | Documented |  |
 | B8 | `RecipientReassignmentProhibited` | `PidTagRecipientReassignmentProhibited` | `PR_RECIPIENT_REASSIGNMENT_PROHIBITED` | `PtypBoolean` | `0x002B` | Direct | Unverified, likely |  |
-| B9 | `ReminderOverrideDefault` | `PidLidReminderOverride` | `dispidReminderOverride` | `PtypBoolean` | `PSETID_Common`, `0x851C` | Direct | Unverified, likely |  |
-| B10 | `ReminderPlaySound` | `PidLidReminderPlaySound` | `dispidReminderPlaySound` | `PtypBoolean` | `PSETID_Common`, `0x851E` | Direct | Unverified, likely |  |
-| B11 | `ReminderSet` | `PidLidReminderSet` | `dispidReminderSet` | `PtypBoolean` | `PSETID_Common`, `0x8503` | Direct | Unverified, likely |  |
+| B9 | `ReminderOverrideDefault` | `PidLidReminderOverride` | `dispidReminderOverride` | `PtypBoolean` | `PSETID_Common`, `0x851C` | Direct | Tested |  |
+| B10 | `ReminderPlaySound` | `PidLidReminderPlaySound` | `dispidReminderPlaySound` | `PtypBoolean` | `PSETID_Common`, `0x851E` | Direct | Tested |  |
+| B11 | `ReminderSet` | `PidLidReminderSet` | `dispidReminderSet` | `PtypBoolean` | `PSETID_Common`, `0x8503` | Direct | Tested |  |
 | B12 | `Saved` | None found | - | - | - | None | Unverified | Whether the open item has unsaved changes. It is runtime state. |
 | B13 | `Sent` | `PidTagMessageFlags` | `PR_MESSAGE_FLAGS` | `PtypInteger32` | `0x0E07` | Derived | Unverified, likely | `MSGFLAG_UNSENT` is clear. |
 | B14 | `Submitted` | `PidTagMessageFlags` | `PR_MESSAGE_FLAGS` | `PtypInteger32` | `0x0E07` | Derived | Unverified, likely | `MSGFLAG_SUBMIT` is set. |
 | B15 | `UnRead` | `PidTagMessageFlags` | `PR_MESSAGE_FLAGS` | `PtypInteger32` | `0x0E07` | Derived | Unverified, likely | `MSGFLAG_READ` is clear. Read and unread copies therefore differ. |
 | D1 | `DeferredDeliveryTime` | `PidTagDeferredDeliveryTime` | `PR_DEFERRED_DELIVERY_TIME` | `PtypTime` | `0x000F` | Direct | Documented | `DateTime.MinValue` if Outlook cannot read it. |
-| D2 | `ExpiryTime` | `PidTagExpiryTime` | `PR_EXPIRY_TIME` | `PtypTime` | `0x0015` | Direct | Unverified, likely |  |
-| D3 | `ReceivedTime` | `PidTagMessageDeliveryTime` | `PR_MESSAGE_DELIVERY_TIME` | `PtypTime` | `0x0E06` | Direct | Unverified, likely |  |
-| D4 | `ReminderTime` | `PidLidReminderTime` | `dispidReminderTime` | `PtypTime` | `PSETID_Common`, `0x8502` | Direct | Unverified, likely | Not the next signal time, `PidLidReminderSignalTime`. |
+| D2 | `ExpiryTime` | `PidTagExpiryTime` | `PR_EXPIRY_TIME` | `PtypTime` | `0x0015` | Direct | Tested |  |
+| D3 | `ReceivedTime` | `PidTagMessageDeliveryTime` | `PR_MESSAGE_DELIVERY_TIME` | `PtypTime` | `0x0E06` | Direct | Tested |  |
+| D4 | `ReminderTime` | `PidLidReminderTime` | `dispidReminderTime` | `PtypTime` | `PSETID_Common`, `0x8502` | Direct | Tested | Not the next signal time, `PidLidReminderSignalTime`. |
 | D5 | `RetentionExpirationDate` | `PidTagRetentionDate`<br>`PidTagRetentionPeriod` | `PR_RETENTION_DATE`<br>`PR_RETENTION_PERIOD` | `PtypTime`<br>`PtypInteger32` | `0x301C`<br>`0x301A` | Derived | Unverified, candidate | Outlook calculates it in cached or offline mode. Exchange supplies it online. |
 | D6 | `SentOn` | `PidTagClientSubmitTime` | `PR_CLIENT_SUBMIT_TIME` | `PtypTime` | `0x0039` | Direct | Documented |  |
-| D7 | `TaskCompletedDate` | `PidLidTaskDateCompleted` | `dispidTaskDateCompleted` | `PtypTime` | `PSETID_Task`, `0x810F` | Direct | Unverified, likely |  |
-| D8 | `TaskDueDate` | `PidLidTaskDueDate` | `dispidTaskDueDate` | `PtypTime` | `PSETID_Task`, `0x8105` | Direct | Unverified, likely |  |
-| D9 | `TaskStartDate` | `PidLidTaskStartDate` | `dispidTaskStartDate` | `PtypTime` | `PSETID_Task`, `0x8104` | Direct | Unverified, likely |  |
-| E1 | `BodyFormat` | `PidTagNativeBody`<br>`PidTagMessageEditorFormat`<br>`PidTagRtfInSync` | `PR_NATIVE_BODY_INFO`<br>`PR_MSG_EDITOR_FORMAT`<br>`PR_RTF_IN_SYNC` | `PtypInteger32`<br>`PtypInteger32`<br>`PtypBoolean` | `0x1016`<br>`0x5909`<br>`0x0E1F` | Derived | Unverified, candidate | Outlook chooses plain, HTML or RTF. Zero if it cannot read it. |
+| D7 | `TaskCompletedDate` | `PidLidTaskDateCompleted` | `dispidTaskDateCompleted` | `PtypTime` | `PSETID_Task`, `0x810F` | Direct | Tested |  |
+| D8 | `TaskDueDate` | `PidLidTaskDueDate` | `dispidTaskDueDate` | `PtypTime` | `PSETID_Task`, `0x8105` | Direct | Tested | Stored as local time, usually midnight, not UTC. Do not convert it. |
+| D9 | `TaskStartDate` | `PidLidTaskStartDate` | `dispidTaskStartDate` | `PtypTime` | `PSETID_Task`, `0x8104` | Direct | Tested | Stored as local time, usually midnight, not UTC. Do not convert it. |
+| E1 | `BodyFormat` | `PidTagNativeBody`<br>`PidTagMessageEditorFormat`<br>`PidTagRtfInSync` | `PR_NATIVE_BODY_INFO`<br>`PR_MSG_EDITOR_FORMAT`<br>`PR_RTF_IN_SYNC` | `PtypInteger32`<br>`PtypInteger32`<br>`PtypBoolean` | `0x1016`<br>`0x5909`<br>`0x0E1F` | Derived | Unverified, candidate | Not a one-to-one mapping: items with a native body of 2 (RTF) were reported as plain text. Zero if Outlook cannot read it. |
 | E2 | `Class` | `PidTagMessageClass` | `PR_MESSAGE_CLASS` | `PtypString` | `0x001A` | Derived | Unverified, candidate | The `OlObjectClass` value, always `olMail` (43) here. It is not the message class. |
 | E3 | `Importance` | `PidTagImportance` | `PR_IMPORTANCE` | `PtypInteger32` | `0x0017` | Direct | Documented |  |
 | E4 | `MarkForDownload` | `PidTagMessageStatus` | `PR_MSG_STATUS` | `PtypInteger32` | `0x0E17` | Derived | Unverified, candidate | Possibly `MSGSTATUS_REMOTE_DOWNLOAD` and `MSGSTATUS_REMOTE_DELETE`. |
 | E5 | `Permission` | `PidNameRightsManagementLicense`<br>`PidNameContentClass` | None defined<br>None defined | `PtypMultipleBinary`<br>`PtypString` | `PS_PUBLIC_STRINGS`, `DRMLicense`<br>`PS_INTERNET_HEADERS`, `Content-Class` | Derived | Unverified, candidate | Information Rights Management state. Zero if Outlook cannot read it. |
 | E6 | `PermissionService` | None found | - | - | - | None | Unverified | The permission service to use when sending. |
 | E7 | `Sensitivity` | `PidTagSensitivity` | `PR_SENSITIVITY` | `PtypInteger32` | `0x0036` | Direct | Documented |  |
-| S1 | `BCC` | `PidTagDisplayBcc` | `PR_DISPLAY_BCC` | `PtypString` | `0x0E02` | Direct | Unverified, likely | Display names only. |
-| S2 | `BillingInformation` | `PidLidBilling` | `dispidBilling` | `PtypString` | `PSETID_Common`, `0x8535` | Direct | Unverified, likely | Empty if Outlook cannot read it. |
+| S1 | `BCC` | `PidTagDisplayBcc` | `PR_DISPLAY_BCC` | `PtypString` | `0x0E02` | Direct | Tested | Display names only. |
+| S2 | `BillingInformation` | `PidLidBilling` | `dispidBilling` | `PtypString` | `PSETID_Common`, `0x8535` | Direct | Tested | Empty if Outlook cannot read it. |
 | S3 | `Body` | `PidTagBody` | `PR_BODY` | `PtypString` | `0x1000` | Derived | Unverified, likely | Outlook can synthesize it from HTML or RTF. Trailing whitespace is trimmed. |
-| S4 | `Categories` | `PidNameKeywords` | None defined | `PtypMultipleString` | `PS_PUBLIC_STRINGS`, `Keywords` | Derived | Unverified, likely | Joined with the Windows list separator (`sList`). Some references call this `PidLidCategories`. Resolve it by the `Keywords` name. |
-| S5 | `CC` | `PidTagDisplayCc` | `PR_DISPLAY_CC` | `PtypString` | `0x0E03` | Direct | Unverified, likely | Display names only. |
-| S6 | `Companies` | `PidLidCompanies` | `dispidCompanies` | `PtypMultipleString` | `PSETID_Common`, `0x8539` | Derived | Unverified, likely | Multiple values presented as one string. |
-| S7 | `ConversationTopic` | `PidTagConversationTopic` | `PR_CONVERSATION_TOPIC` | `PtypString` | `0x0070` | Direct | Unverified, likely |  |
-| S8 | `FlagRequest` | `PidLidFlagRequest` | `dispidRequest` | `PtypString` | `PSETID_Common`, `0x8530` | Direct | Unverified, likely |  |
+| S4 | `Categories` | `PidNameKeywords` | None defined | `PtypMultipleString` | `PS_PUBLIC_STRINGS`, `Keywords` | Derived | Tested | Joined with the Windows list separator (`sList`) and a space. Some references call this `PidLidCategories`. Resolve it by the `Keywords` name. |
+| S5 | `CC` | `PidTagDisplayCc` | `PR_DISPLAY_CC` | `PtypString` | `0x0E03` | Direct | Tested | Display names only. |
+| S6 | `Companies` | `PidLidCompanies` | `dispidCompanies` | `PtypMultipleString` | `PSETID_Common`, `0x8539` | Derived | Tested | Joined with the Windows list separator and a space. |
+| S7 | `ConversationTopic` | `PidTagConversationTopic` | `PR_CONVERSATION_TOPIC` | `PtypString` | `0x0070` | Direct | Tested |  |
+| S8 | `FlagRequest` | `PidLidFlagRequest` | `dispidRequest` | `PtypString` | `PSETID_Common`, `0x8530` | Direct | Tested |  |
 | S9 | `PropertyAccessor` (headers) | `PidTagTransportMessageHeaders` | `PR_TRANSPORT_MESSAGE_HEADERS` | `PtypString` | `0x007D` | Direct | Unverified, likely | Used only to read transport headers, which are normalized as described above. |
 | S10 | `HTMLBody` | `PidTagHtml`<br>`PidTagBodyHtml`<br>`PidTagRtfCompressed` | `PR_HTML`<br>`PR_BODY_HTML`<br>`PR_RTF_COMPRESSED` | `PtypBinary`<br>`PtypString`<br>`PtypBinary` | `0x1013`<br>`0x1013`<br>`0x1009` | Derived | Unverified, likely | Outlook synthesizes HTML from plain text or RTF. `PidTagHtml` bytes use `PidTagInternetCodepage`. Trailing blank lines are trimmed. |
 | S11 | `MessageClass` | `PidTagMessageClass` | `PR_MESSAGE_CLASS` | `PtypString` | `0x001A` | Direct | Documented |  |
-| S12 | `Mileage` | `PidLidMileage` * | `dispidMileage` | `PtypString` | `PSETID_Common`, `0x8534` | Direct | Unverified, likely |  |
+| S12 | `Mileage` | `PidLidMileage` * | `dispidMileage` | `PtypString` | `PSETID_Common`, `0x8534` | Direct | Tested |  |
 | S13 | `ReceivedByName` | `PidTagReceivedByName` | `PR_RECEIVED_BY_NAME` | `PtypString` | `0x0040` | Direct | Documented |  |
-| S14 | `ReminderSoundFile` | `PidLidReminderFileParameter` | `dispidReminderFileParam` | `PtypString` | `PSETID_Common`, `0x851F` | Direct | Unverified, likely |  |
-| S15 | `ReplyRecipientNames` | `PidTagReplyRecipientNames` | `PR_REPLY_RECIPIENT_NAMES` | `PtypString` | `0x0050` | Direct | Unverified, likely | Display names only. |
+| S14 | `ReminderSoundFile` | `PidLidReminderFileParameter` | `dispidReminderFileParam` | `PtypString` | `PSETID_Common`, `0x851F` | Direct | Tested |  |
+| S15 | `ReplyRecipientNames` | `PidTagReplyRecipientNames` | `PR_REPLY_RECIPIENT_NAMES` | `PtypString` | `0x0050` | Direct | Tested | Display names only. |
 | S16 | `RetentionPolicyName` | `PidTagPolicyTag` | `PR_POLICY_TAG` | `PtypBinary` | `0x3019` | Derived | Unverified, candidate | The stored tag is an identifier. The name must be looked up. |
 | S17 | `SenderEmailAddress` | `PidTagSenderEmailAddress` | `PR_SENDER_EMAIL_ADDRESS` | `PtypString` | `0x0C1F` | Direct | Documented | Not necessarily SMTP. See `SenderEmailType`. |
 | S18 | `SenderEmailType` | `PidTagSenderAddressType` | `PR_SENDER_ADDRTYPE` | `PtypString` | `0x0C1E` | Direct | Unverified, likely |  |
 | S19 | `SenderName` | `PidTagSenderName` | `PR_SENDER_NAME` | `PtypString` | `0x0C1A` | Direct | Documented |  |
 | S20 | `SentOnBehalfOfName` | `PidTagSentRepresentingName` | `PR_SENT_REPRESENTING_NAME` | `PtypString` | `0x0042` | Direct | Documented |  |
 | S21 | `Subject` | `PidTagSubject` | `PR_SUBJECT` | `PtypString` | `0x0037` | Direct | Documented | Stores can compose it from the subject prefix and normalized subject. |
-| S22 | `TaskSubject` | `PidLidToDoTitle`<br>`PidTagSubject` | `dispidToDoTitle`<br>`PR_SUBJECT` | `PtypString`<br>`PtypString` | `PSETID_Common`, `0x85A4`<br>`0x0037` | Derived | Unverified, likely | Returns the subject when the item is not marked as a task. |
+| S22 | `TaskSubject` | `PidLidToDoTitle`<br>`PidTagSubject` | `dispidToDoTitle`<br>`PR_SUBJECT` | `PtypString`<br>`PtypString` | `PSETID_Common`, `0x85A4`<br>`0x0037` | Derived | Tested | Returns the subject when the item is not marked as a task. In those items `PidLidToDoTitle` was empty. |
 | S23 | `To` | `PidTagDisplayTo` | `PR_DISPLAY_TO` | `PtypString` | `0x0E04` | Direct | Documented | Display names only. |
 | S24 | `VotingOptions` | `PidLidVerbStream` | `dispidVerbStream` | `PtypBinary` | `PSETID_Common`, `0x8520` | Derived | Unverified, likely | Decoded from the verb stream and joined with the Windows list separator. |
 | S25 | `VotingResponse` | `PidLidVerbResponse` | `dispidVerbResponse` | `PtypString` | `PSETID_Common`, `0x8524` | Direct | Unverified, likely |  |
@@ -235,8 +236,8 @@ A strict comparison adds these three strings. It also skips body, HTML and heade
 
 | Position | Outlook | MAPI property | MAPI identifier | Type | ID | Native | Mapping | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S26 | `ReceivedByEntryID` | `PidTagReceivedByEntryId` | `PR_RECEIVED_BY_ENTRYID` | `PtypBinary` | `0x003F` | Direct | Documented | Binary, shown by Outlook as a string. |
-| S27 | `ReceivedOnBehalfOfEntryID` | `PidTagReceivedRepresentingEntryId` | `PR_RCVD_REPRESENTING_ENTRYID` | `PtypBinary` | `0x0043` | Direct | Documented | Binary, shown by Outlook as a string. |
+| S26 | `ReceivedByEntryID` | `PidTagReceivedByEntryId` | `PR_RECEIVED_BY_ENTRYID` | `PtypBinary` | `0x003F` | Derived | Documented | Not hexadecimal. Outlook returns the raw bytes as UTF-16 code units, dropping an odd last byte. |
+| S27 | `ReceivedOnBehalfOfEntryID` | `PidTagReceivedRepresentingEntryId` | `PR_RCVD_REPRESENTING_ENTRYID` | `PtypBinary` | `0x0043` | Derived | Documented | Not hexadecimal. Outlook returns the raw bytes as UTF-16 code units, dropping an odd last byte. |
 | S28 | `ReceivedOnBehalfOfName` | `PidTagReceivedRepresentingName` | `PR_RCVD_REPRESENTING_NAME` | `PtypString` | `0x0044` | Direct | Documented |  |
 
 ### Not compared
@@ -254,28 +255,28 @@ The reason is an assessment of the current behavior, as the original reason for 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Application` | Runtime | None found | - | - | - | None | Unverified | The Outlook application object. |
 | `Conflicts` | Store-specific | `PidTagConflictItems` * | `PR_CONFLICT_ITEMS` | Not stated | `0x1098` | Collection | Unverified, candidate | Synchronization conflict state. |
-| `ConversationID` | Not reviewed | `PidTagConversationId` | `PR_CONVERSATION_ID` | `PtypBinary` | `0x3013` | Derived | Documented | Code to read it exists, but no hash path enables it, including strict. |
-| `ConversationIndex` | Not reviewed | `PidTagConversationIndex` | `PR_CONVERSATION_INDEX` | `PtypBinary` | `0x0071` | Direct | Documented | Binary, shown by Outlook as a string. |
+| `ConversationID` | Not reviewed | `PidTagConversationId` | `PR_CONVERSATION_ID` | `PtypBinary` | `0x3013` | Derived | Documented | Code to read it exists, but no hash path enables it, including strict. Shown as hexadecimal. |
+| `ConversationIndex` | Not reviewed | `PidTagConversationIndex` | `PR_CONVERSATION_INDEX` | `PtypBinary` | `0x0071` | Direct | Documented | Binary, shown by Outlook as hexadecimal. |
 | `CreationTime` | Store-specific | `PidTagCreationTime` | `PR_CREATION_TIME` | `PtypTime` | `0x3007` | Direct | Documented | Changes when a copy is created or imported. |
 | `DownloadState` | Store-specific | `PidLidHeaderItem` * | `dispidHeaderItem` | `PtypInteger32` | `PSETID_Common`, `0x8578` | Derived | Unverified, candidate | Whether only the header has been downloaded. |
 | `EnableSharedAttachments` | Sending only | None found | - | - | - | None | Unverified | Absent from Microsoft's current `MailItem` reference. |
-| `EntryID` | Store-specific | `PidTagEntryId` | `PR_ENTRYID` | `PtypBinary` | `0x0FFF` | Direct | Documented | Identifies one copy in one store. |
+| `EntryID` | Store-specific | `PidTagEntryId` | `PR_ENTRYID` | `PtypBinary` | `0x0FFF` | Direct | Documented | Identifies one copy in one store. Shown as hexadecimal. |
 | `FlagDueBy` | Possible gap | `PidLidReminderTime` | `dispidReminderTime` | `PtypTime` | `PSETID_Common`, `0x8502` | Derived | Unverified, candidate | Absent from Microsoft's current `MailItem` reference. Overlaps the reminder and task dates. |
 | `FlagIcon` | Possible gap | `PidTagFollowupIcon` | `PR_FOLLOWUP_ICON` | `PtypInteger32` | `0x1095` | Direct | Unverified, likely | Absent from Microsoft's current `MailItem` reference. Flag color is not otherwise compared. |
-| `FlagStatus` | Possible gap | `PidTagFlagStatus` | `PR_FLAG_STATUS` | `PtypInteger32` | `0x1090` | Direct | Unverified, likely | Absent from Microsoft's current `MailItem` reference. Only partly reflected by `IsMarkedAsTask`. |
+| `FlagStatus` | Possible gap | `PidTagFlagStatus` | `PR_FLAG_STATUS` | `PtypInteger32` | `0x1090` | Direct | Tested | Absent from Microsoft's current `MailItem` reference. Only partly reflected by `IsMarkedAsTask`. |
 | `FormDescription` | Not reviewed | `PidLidFormStorage` *<br>`PidLidPageDirStream` * | `dispidFormStorage`<br>`dispidPageDirStream` | `PtypBinary`<br>`PtypBinary` | `PSETID_Common`, `0x850F`<br>`PSETID_Common`, `0x8513` | Derived | Unverified, candidate | Custom form definition. |
 | `GetInspector` | Runtime | None found | - | - | - | None | Unverified | The window displaying the item. |
 | `HasCoverSheet` | Sending only | None found | - | - | - | None | Unverified | Fax option, absent from Microsoft's current `MailItem` reference. |
-| `InternetCodepage` | Possible gap | `PidTagInternetCodepage` | `PR_INTERNET_CPID` | `PtypInteger32` | `0x3FDE` | Direct | Unverified, likely | Differences appear only through the decoded body. |
+| `InternetCodepage` | Possible gap | `PidTagInternetCodepage` | `PR_INTERNET_CPID` | `PtypInteger32` | `0x3FDE` | Direct | Tested | Differences appear only through the decoded body. |
 | `IsConflict` | Runtime | `PidTagMessageStatus` | `PR_MSG_STATUS` | `PtypInteger32` | `0x0E17` | Derived | Unverified, candidate | Outlook says this depends on application state, such as being offline. |
 | `IsIPFax` | Sending only | None found | - | - | - | None | Unverified | Fax option, absent from Microsoft's current `MailItem` reference. |
 | `ItemProperties` | Covered elsewhere | None found | - | - | - | Collection | Unverified | A generic view of the other properties. |
 | `LastModificationTime` | Store-specific | `PidTagLastModificationTime` | `PR_LAST_MODIFICATION_TIME` | `PtypTime` | `0x3008` | Direct | Documented | Changes when a copy is saved. |
 | `Links` | Possible gap | `PidLidContactLinkEntry`<br>`PidLidContacts` | `dispidContactLinkEntry`<br>`dispidContacts` | `PtypBinary`<br>`PtypMultipleString` | `PSETID_Common`, `0x8585`<br>`PSETID_Common`, `0x853A` | Collection | Unverified, candidate | Linked contacts. |
 | `MAPIOBJECT` | Runtime | None found | - | - | - | None | Unverified | The underlying MAPI object. |
-| `OutlookInternalVersion` | Store-specific | `PidLidCurrentVersion` | `dispidCurrentVersion` | `PtypInteger32` | `PSETID_Common`, `0x8552` | Direct | Unverified, likely | The Outlook build that saved the item. |
-| `OutlookVersion` | Store-specific | `PidLidCurrentVersionName` | `dispidCurrentVersionName` | `PtypString` | `PSETID_Common`, `0x8554` | Direct | Unverified, likely | The Outlook version that saved the item. |
-| `Parent` | Store-specific | `PidTagParentEntryId` | `PR_PARENT_ENTRYID` | `PtypBinary` | `0x0E09` | Derived | Unverified, likely | The containing folder. |
+| `OutlookInternalVersion` | Store-specific | `PidLidCurrentVersion` | `dispidCurrentVersion` | `PtypInteger32` | `PSETID_Common`, `0x8552` | Direct | Tested | The Outlook build that saved the item. |
+| `OutlookVersion` | Store-specific | `PidLidCurrentVersionName` | `dispidCurrentVersionName` | `PtypString` | `PSETID_Common`, `0x8554` | Direct | Tested | The Outlook version that saved the item. |
+| `Parent` | Store-specific | `PidTagParentEntryId` | `PR_PARENT_ENTRYID` | `PtypBinary` | `0x0E09` | Derived | Tested | The containing folder. |
 | `PermissionTemplateGuid` | Possible gap | None found | - | - | - | None | Unverified | `Permission` does not distinguish templates. |
 | `Recipients` | Possible gap | `PidTagMessageRecipients` | `PR_MESSAGE_RECIPIENTS` | `PtypObject` | `0x0E12` | Collection | Unverified, likely | Equal display names with different addresses are not distinguished, except through headers. |
 | `RemoteStatus` | Not reviewed | `PidTagMessageStatus` | `PR_MSG_STATUS` | `PtypInteger32` | `0x0E17` | Derived | Unverified, candidate | Remote download state. Overlaps `MarkForDownload`. |
@@ -285,8 +286,8 @@ The reason is an assessment of the current behavior, as the original reason for 
 | `Sender` | Covered elsewhere | `PidTagSenderEntryId` | `PR_SENDER_ENTRYID` | `PtypBinary` | `0x0C19` | Derived | Unverified, likely | The sender's name, address and type are compared. |
 | `SendUsingAccount` | Sending only | `PidLidInternetAccountName`<br>`PidLidInternetAccountStamp` | `dispidInetAcctName`<br>`dispidInetAcctStamp` | `PtypString`<br>`PtypString` | `PSETID_Common`, `0x8580`<br>`PSETID_Common`, `0x8581` | Derived | Unverified, candidate | The account used for sending. |
 | `Session` | Runtime | None found | - | - | - | None | Unverified | The Outlook namespace object. |
-| `Size` | Store-specific | `PidTagMessageSize` | `PR_MESSAGE_SIZE` | `PtypInteger32` | `0x0E08` | Direct | Unverified, likely | Storage size varies between copies. |
-| `ToDoTaskOrdinal` | Not reviewed | `PidLidToDoOrdinalDate` | `dispidToDoOrdinalDate` | `PtypTime` | `PSETID_Common`, `0x85A0` | Direct | Unverified, likely | Sort order in the to-do list. |
+| `Size` | Store-specific | `PidTagMessageSize` | `PR_MESSAGE_SIZE` | `PtypInteger32` | `0x0E08` | Direct | Tested | Storage size varies between copies. |
+| `ToDoTaskOrdinal` | Not reviewed | `PidLidToDoOrdinalDate` | `dispidToDoOrdinalDate` | `PtypTime` | `PSETID_Common`, `0x85A0` | Direct | Tested | Sort order in the to-do list. Stored as local time, not UTC. |
 
 ### Attachment fields
 
@@ -294,15 +295,15 @@ Each attachment contributes the compared fields, in collection order and without
 
 | Outlook | Status | MAPI property | MAPI identifier | Type | ID | Native | Mapping | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `DisplayName` | Compared | `PidTagDisplayName` | `PR_DISPLAY_NAME` | `PtypString` | `0x3001` | Direct | Unverified, likely | On the attachment, not the message. |
-| `Index` | Compared | None found | - | - | - | None | Unverified | Position in Outlook's collection. It is not `PidTagAttachNumber`. |
-| `Position` | Compared | `PidTagRenderingPosition` | `PR_RENDERING_POSITION` | `PtypInteger32` | `0x370B` | Direct | Unverified, likely |  |
-| `Type` | Compared | `PidTagAttachMethod` | `PR_ATTACH_METHOD` | `PtypInteger32` | `0x3705` | Derived | Unverified, candidate | An `OlAttachmentType` value. |
-| `FileName` | Compared | `PidTagAttachLongFilename`<br>`PidTagAttachFilename` | `PR_ATTACH_LONG_FILENAME`<br>`PR_ATTACH_FILENAME` | `PtypString`<br>`PtypString` | `0x3707`<br>`0x3704` | Derived | Unverified, likely | Omitted from the metadata if Outlook cannot read it. |
+| `DisplayName` | Compared | `PidTagDisplayName` | `PR_DISPLAY_NAME` | `PtypString` | `0x3001` | Direct | Tested | On the attachment, not the message. |
+| `Index` | Compared | `PidTagAttachNumber` | `PR_ATTACH_NUM` | `PtypInteger32` | `0x0E21` | Derived | Tested | One more than `PidTagAttachNumber` in the mail sample. Gaps after deletion are untested. |
+| `Position` | Compared | `PidTagRenderingPosition` | `PR_RENDERING_POSITION` | `PtypInteger32` | `0x370B` | Derived | Unverified, likely | Outlook returned 0 wherever MAPI held -1, meaning not rendered. |
+| `Type` | Compared | `PidTagAttachMethod` | `PR_ATTACH_METHOD` | `PtypInteger32` | `0x3705` | Derived | Tested | The same numeric value as `OlAttachmentType`, for the types seen. |
+| `FileName` | Compared | `PidTagAttachLongFilename`<br>`PidTagAttachFilename` | `PR_ATTACH_LONG_FILENAME`<br>`PR_ATTACH_FILENAME` | `PtypString`<br>`PtypString` | `0x3707`<br>`0x3704` | Derived | Tested | The long name matched; the short-name fallback is untested. Omitted from the metadata if Outlook cannot read it. |
 | `PathName` | Compared | `PidTagAttachLongPathname`<br>`PidTagAttachPathname` | `PR_ATTACH_LONG_PATHNAME`<br>`PR_ATTACH_PATHNAME` | `PtypString`<br>`PtypString` | `0x370D`<br>`0x3708` | Derived | Unverified, likely | Omitted from the metadata if Outlook cannot read it. |
 | Saved content | Compared | `PidTagAttachDataBinary`<br>`PidTagAttachDataObject` | `PR_ATTACH_DATA_BIN`<br>`PR_ATTACH_DATA_OBJ` | `PtypBinary`<br>`PtypObject` | `0x3701`<br>`0x3701` | Derived | Unverified, likely | The bytes written by `SaveAsFile`, as Base64. Embedded messages differ on each save. |
 | Content ID | Not compared | `PidTagAttachContentId` | `PR_ATTACH_CONTENT_ID` | `PtypString` | `0x3712` | Direct | Unverified, likely | Read through `PropertyAccessor`. |
-| `Size` | Not compared | `PidTagAttachSize` | `PR_ATTACH_SIZE` | `PtypInteger32` | `0x0E20` | Direct | Unverified, likely |  |
+| `Size` | Not compared | `PidTagAttachSize` | `PR_ATTACH_SIZE` | `PtypInteger32` | `0x0E20` | Direct | Tested |  |
 
 ### Action and user-property fields
 
@@ -316,10 +317,11 @@ These fields have no individual MAPI property. They are encoded in the streams l
 ### Reproducing Outlook's values natively
 
 - **Unreadable values:** only `AlternateRecipientAllowed`, `DeferredDeliveryTime`, `BodyFormat`, `Permission`, `BillingInformation` and attachment file and path metadata tolerate read errors. An error reading most other values leaves the item without a hash, so it is never matched. An item with no actions also gets no hash. A null or multivalued user property currently throws instead.
-- **Absent values:** Outlook returns defaults for properties that are not stored. These include a placeholder date, typically 1 January 4501, which still needs verifying for each date.
-- **Time:** MAPI times are UTC `FILETIME` values. The hash uses Outlook's local times as text, so it depends on the time zone.
-- **Locale:** `Categories` and `VotingOptions` use the Windows list separator, and header sorting uses the current culture.
+- **Absent values:** Outlook returns defaults for properties that are not stored. For `DeferredDeliveryTime`, `ExpiryTime`, `ReminderTime`, `RetentionExpirationDate`, `TaskCompletedDate`, `TaskDueDate`, `TaskStartDate` and `ToDoTaskOrdinal`, an unset date is returned as midnight on 1 January 4501.
+- **Time:** MAPI times are normally UTC `FILETIME` values, which Outlook converts to local time. Where this was tested on stored mail, no ticks were lost. `TaskStartDate`, `TaskDueDate` and `ToDoTaskOrdinal` are exceptions: they are stored as local time and must not be converted. The hash uses the local values as text, so it depends on the time zone. `PropertyAccessor.UTCToLocalTime` rounds away seconds, so do not use it for parity.
+- **Locale:** `Categories`, `Companies` and `VotingOptions` use the Windows list separator, and header sorting uses the current culture.
 - **Runtime state:** `Saved` and `AutoResolvedWinner` have no known stored counterpart, and `Class` is constant for mail. Decide whether to remove them before requiring native and C# hashes to match.
+- **Testing through Outlook:** `PropertyAccessor` refuses body, HTML and compressed RTF, and cannot return the verb or property-definition streams, so those mappings need Extended MAPI to test. Reading bodies, names or addresses through Outlook can display security prompts.
 - **Large values:** [`GetProps`][getprops] can fail with `MAPI_E_NOT_ENOUGH_MEMORY` for strings and binary values of about 4 KB or more. Read those with `OpenProperty`, and never treat that error as an empty value.
 
 ### Interpreting the mapping
