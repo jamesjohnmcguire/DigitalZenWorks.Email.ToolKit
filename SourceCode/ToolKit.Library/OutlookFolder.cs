@@ -1173,10 +1173,14 @@ public class OutlookFolder
 	/// Add MSG file as MailItem in folder.
 	/// </summary>
 	/// <remarks>The caller is responsible for deleting
-	/// the object.</remarks>
+	/// the object.
+	/// <para>Outlook opens the file into the default store's Inbox. If
+	/// saving or moving it then fails, it may remain there. It is not deleted;
+	/// its location is logged.</para></remarks>
 	/// <param name="pstFolder">The folder to add to.</param>
 	/// <param name="filePath">The MSG file path.</param>
-	/// <returns>A valid MailItem or null.</returns>
+	/// <returns>The item in the destination folder, or null if it was not
+	/// added there.</returns>
 	public MailItem AddMsgFile(MAPIFolder pstFolder, string filePath)
 	{
 		MailItem mailItem = null;
@@ -1187,23 +1191,35 @@ public class OutlookFolder
 
 			if (exists == true)
 			{
+				MailItem openedItem = null;
+
 				try
 				{
 					object rawItem = outlookSession.OpenSharedItem(filePath);
 
 					if (rawItem is MailItem item)
 					{
-						mailItem = item;
+						openedItem = item;
 
-						mailItem.UnRead = false;
-						mailItem.Save();
+						openedItem.UnRead = false;
+						openedItem.Save();
 
-						mailItem = mailItem.Move(pstFolder);
+						// Only a moved item counts as added.
+						mailItem = openedItem.Move(pstFolder);
 					}
 				}
 				catch (COMException exception)
 				{
 					Log.Error(exception.ToString());
+				}
+				finally
+				{
+					// Also covers failures that propagate to the caller.
+					if (mailItem == null && openedItem != null)
+					{
+						LogItemNotAdded(openedItem);
+						Marshal.ReleaseComObject(openedItem);
+					}
 				}
 			}
 			else
@@ -1733,6 +1749,49 @@ public class OutlookFolder
 
 			Log.Info(message);
 		}
+	}
+
+	private static void LogItemNotAdded(MailItem item)
+	{
+		string location = "unknown";
+		string entryId = "unknown";
+		string subject = "unknown";
+
+		try
+		{
+			// In this order, so a failure still logs what was already read.
+			entryId = item.EntryID;
+			subject = item.Subject;
+
+			MAPIFolder parent = item.Parent as MAPIFolder;
+
+			if (parent != null)
+			{
+				location = GetFolderPath(parent);
+				Marshal.ReleaseComObject(parent);
+			}
+		}
+		catch (System.Exception exception) when
+			(exception is COMException ||
+			exception is InvalidCastException ||
+			exception is UnauthorizedAccessException)
+		{
+			// This runs while handling a failure, so must not replace it.
+			Log.Warn(exception.ToString());
+		}
+
+		const string template =
+			"Message not added to the destination folder. It was not " +
+			"deleted and may remain at: {0} Entry ID: {1} Subject: {2}";
+
+		string message = string.Format(
+			CultureInfo.InvariantCulture,
+			template,
+			location,
+			entryId,
+			subject);
+
+		Log.Error(message);
 	}
 
 	private static void LogIteratorException(

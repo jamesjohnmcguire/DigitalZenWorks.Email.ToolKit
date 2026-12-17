@@ -29,6 +29,12 @@ Duplicate comparison documentation
   compared, with its MAPI counterpart. See
   Documentation/Email.ToolKit.DuplicateComparison.md.
 
+Import
+- Return null from AddMsgFile when saving or moving the message fails.
+  It previously returned the item left in the default store as if it
+  had been imported. The item is not deleted; its folder, entry ID, and
+  subject are logged.
+
 Hash values
 - Document that hash values are not permanent identifiers and should not
   be persisted. Recalculate them before comparing.
