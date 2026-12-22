@@ -160,27 +160,6 @@ public class OutlookMail
 		return synopses;
 	}
 
-	private static string GetTextBoundaryMarker(
-		string text, bool preserveBoundaries)
-	{
-		string boundaryMarker = string.Empty;
-
-		if (preserveBoundaries == true)
-		{
-			int length = 0;
-
-			if (text != null)
-			{
-				length = text.Length;
-			}
-
-			boundaryMarker = length.ToString(CultureInfo.InvariantCulture);
-			boundaryMarker += ":";
-		}
-
-		return boundaryMarker;
-	}
-
 	private static string NormalizeHeaders(string headers)
 	{
 #if NETCOREAPP1_0_OR_GREATER
@@ -714,18 +693,8 @@ public class OutlookMail
 			properties.Add(receivedOnBehalfOfName);
 		}
 
-		StringBuilder builder = new();
-
-		foreach (string item in properties)
-		{
-			string boundaryMarker =
-				GetTextBoundaryMarker(item, preserveBoundaries);
-
-			builder.Append(boundaryMarker);
-			builder.Append(item);
-		}
-
-		string stringProperties = builder.ToString();
+		string stringProperties = OutlookItem.JoinStringProperties(
+			properties, preserveBoundaries);
 
 		return stringProperties;
 	}

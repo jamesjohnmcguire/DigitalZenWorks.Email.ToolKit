@@ -39,6 +39,13 @@ Hash values
 - Document that hash values are not permanent identifiers and should not
   be persisted. Recalculate them before comparing.
 
+Duplicate comparison
+- Prevent false duplicate matches and deletion when distinct combinations
+  of contact string properties join to the same text, such as the same
+  number stored as a mobile or a pager number.
+- Contact hash values change. Recalculate previously stored hashes before
+  comparing them with hashes from this version.
+
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
   application, which now require its command validator support.

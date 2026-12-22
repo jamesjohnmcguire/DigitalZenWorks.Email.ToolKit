@@ -319,7 +319,8 @@ public class OutlookContact
 
 	private string GetStringProperties(
 		bool strict = false,
-		bool ignoreConversation = true)
+		bool ignoreConversation = true,
+		bool preserveBoundaries = false)
 	{
 		List<string> buffers = [];
 
@@ -696,14 +697,8 @@ public class OutlookContact
 		buffer = contactItem.YomiLastName;
 		buffers.Add(buffer);
 
-		StringBuilder builder = new();
-
-		foreach (string item in buffers)
-		{
-			builder.Append(item);
-		}
-
-		string stringBuffer = builder.ToString();
+		string stringBuffer = OutlookItem.JoinStringProperties(
+			buffers, preserveBoundaries);
 
 		return stringBuffer;
 	}
@@ -712,8 +707,8 @@ public class OutlookContact
 		bool strict = false,
 		bool ignoreConversation = true)
 	{
-		string stringBuffer =
-			GetStringProperties(strict, ignoreConversation);
+		string stringBuffer = GetStringProperties(
+			strict, ignoreConversation, preserveBoundaries: true);
 
 		Encoding encoding = Encoding.UTF8;
 

@@ -349,7 +349,9 @@ Unknown or unverified mappings should remain explicitly labelled.
 
 The dispatcher also supports appointment and contact wrappers, which have
 their own selected properties. Appointments include a separate recipient
-buffer; contacts and mail do not. Their complete field-level inventories
+buffer; contacts and mail do not. As with mail, each contact string
+property is prefixed with its length before hashing. Appointment strings
+are not yet separated. Their complete field-level inventories
 and mappings remain follow-up work, not implied by the mail table above.
 
 The local `mapi-library` branch contains a prototype in

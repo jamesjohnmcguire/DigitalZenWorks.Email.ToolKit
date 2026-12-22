@@ -18,7 +18,47 @@ using NUnit.Framework;
 /// </summary>
 internal sealed class DuplicateHashTests
 {
+	private static readonly TestCaseData[] BoundaryCases =
+	[
+		new("555-0100", string.Empty, string.Empty, "555-0100"),
+		new("AB", "C", "A", "BC"),
+		new("A:", "B", "A", ":B")
+	];
+
 	private static readonly string?[] MissingHashes = [null, string.Empty];
+
+	/// <summary>
+	/// Text moving between neighboring fields must change the joined text.
+	/// </summary>
+	/// <param name="first">The first item's first field.</param>
+	/// <param name="second">The first item's second field.</param>
+	/// <param name="otherFirst">The other item's first field.</param>
+	/// <param name="otherSecond">The other item's second field.</param>
+	[TestCaseSource(nameof(BoundaryCases))]
+	public void BoundariesKeepFieldsDistinct(
+		string first, string second, string otherFirst, string otherSecond)
+	{
+		string text = OutlookItem.JoinStringProperties([first, second], true);
+		string otherText = OutlookItem.JoinStringProperties(
+			[otherFirst, otherSecond], true);
+		Assert.That(otherText, Is.Not.EqualTo(text));
+	}
+
+	/// <summary>
+	/// The joined text keeps the format of released mail hashes.
+	/// </summary>
+	/// <param name="preserveBoundaries">Whether lengths are included.</param>
+	/// <param name="expected">The expected text.</param>
+	[TestCase(true, "2:AB0:0:1:C")]
+	[TestCase(false, "ABC")]
+	public void JoinedTextHasExpectedFormat(
+		bool preserveBoundaries, string expected)
+	{
+		string[] values = ["AB", null!, string.Empty, "C"];
+		string text = OutlookItem.JoinStringProperties(
+			values, preserveBoundaries);
+		Assert.That(text, Is.EqualTo(expected));
+	}
 
 	/// <summary>
 	/// An unavailable hash must never join a valid duplicate group.

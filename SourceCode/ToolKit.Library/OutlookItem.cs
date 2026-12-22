@@ -1165,6 +1165,36 @@ public class OutlookItem : IContentItem
 		await MoveAsync(mapiItem, destination).ConfigureAwait(false);
 	}
 
+	/// <summary>
+	/// Joins string properties into the text to hash or display.
+	/// </summary>
+	/// <param name="properties">The property values, in order.</param>
+	/// <param name="preserveBoundaries">Whether to prefix each value with
+	/// its length, so that different values cannot join to the same text.
+	/// </param>
+	/// <returns>The joined text.</returns>
+	internal static string JoinStringProperties(
+		IEnumerable<string> properties, bool preserveBoundaries)
+	{
+		StringBuilder builder = new();
+
+		foreach (string item in properties)
+		{
+			if (preserveBoundaries == true)
+			{
+				int length = item?.Length ?? 0;
+				builder.Append(length.ToString(CultureInfo.InvariantCulture));
+				builder.Append(':');
+			}
+
+			builder.Append(item);
+		}
+
+		string text = builder.ToString();
+
+		return text;
+	}
+
 	private static bool DoubleCheckDuplicate(
 		string baseSynopses, object mapiItem)
 	{
