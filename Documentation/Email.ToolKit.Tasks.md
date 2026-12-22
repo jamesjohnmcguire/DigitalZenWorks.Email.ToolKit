@@ -14,6 +14,39 @@ See [maintainer notes](DevelopmentNotes.md), [Outlook lifecycle](OutlookLifecycl
 - [ ] Decide whether `build.cmd` needs a local-only Release build option; the current `release` command also uploads the executable.
 - [ ] Evaluate removing `IncludeAllContentForSelfExtract` to resolve NETSDK1244. Validate the published executable's Outlook operations before changing extraction behavior.
 
+## Confirmed defects
+
+Reproduced by running the code, or observed on real data.
+
+### Data loss and safety
+
+- [ ] **Important:** Keep contact and appointment string fields separate in hashes. Text from neighboring fields can run together, so distinct items match and one is deleted.
+- [ ] **Important:** Give contact `IsMarkedAsTask` and `Journal` separate hash bits.
+- [ ] **Important:** Include recurrence in appointment hashes. Weekly and monthly series with the same start match.
+- [ ] Stop folder-name patterns from merging distinct folders, such as `Invoices Dec` and `Invoices Feb`. The intended rules need to be decided first.
+- [ ] Do not build attachment temporary paths from the sender's file name. Give each a unique path and delete it afterwards.
+- [ ] Do not give all unsupported item types the same hash.
+- [ ] Recognize deleted and reserved folders in non-English Outlook, and a root folder named `Inbox`.
+
+### Incorrect results
+
+- [ ] Hash attached `.msg` files stably. They serialize differently on each save, so affected messages never match.
+- [ ] Keep the names of repeated headers during EML import.
+- [ ] Sort headers independently of the current culture.
+- [ ] Hash items that have no actions instead of skipping them.
+- [ ] Report all folders from `list-total-duplicates`, not only the last one scanned.
+- [ ] Keep read-only commands from creating folders or PST files.
+- [ ] Correct the removed-duplicate count, which includes refused deletions, and all-store merge totals, which accumulate.
+- [ ] Correct the boolean labels and enum values in `details` output.
+
+### Crashes and performance
+
+- [ ] Handle null and multi-value user properties, and locked attachment temporary files, without aborting the run.
+- [ ] Handle empty or non-EML files during import without leaving a partial MSG or aborting the directory.
+- [ ] Handle RTF bodies shorter than 10 bytes.
+- [ ] Hash each item once during asynchronous duplicate removal.
+- [ ] Make HTML body trimming linear; large runs of newlines take many seconds.
+
 ## Testing and maintainability
 
 - [ ] Add focused `NormalizeFolderName` tests, including regex cases.
@@ -34,6 +67,9 @@ See [maintainer notes](DevelopmentNotes.md), [Outlook lifecycle](OutlookLifecycl
 - [ ] **Important:** Check the [possible gaps](Email.ToolKit.DuplicateComparison.md#not-compared) in duplicate comparison, starting with `Recipients` and `ReplyRecipients`: equal display names with different addresses can match unless the headers differ, so distinct messages could be deleted. Then check `RTFBody`, `InternetCodepage`, `FlagStatus`, `FlagIcon`, `FlagDueBy`, `Links`, and `PermissionTemplateGuid`. For each, reproduce a false match, then decide and record whether to compare it.
 - [ ] Investigate duplicates that differ only in timestamps, some by about four minutes, and evaluate whether they can be processed safely. In a read-only sample, all six affected groups had an identical `SentOn` while `ReceivedTime` differed, from under a minute to over 15 minutes (but within about a day). Some copies shared a Message-ID and `Date` header, some had no Message-ID, and often only one copy had `Received` headers. One cause is confirmed: EML/DBX conversion through MsgKit ignores `Received` headers and writes the `Date` value as both the sent and delivery times, so an imported copy differs from a delivered one by the transit time. Fix that for new imports, and allow for copies already imported. Determine any other causes (transport, sender or PC clocks, delivery versus Sent copies, and time zones). Compare strong identity evidence with a plain time tolerance, report matches before any deletion, and keep genuinely repeated sends distinct.
 - [ ] Extend the Outlook-to-MAPI mapping tests beyond the properties shared by posts and mail. Mail-only and received-only properties need a safe way to create test mail; bodies, binary streams, and voting options need Extended MAPI. Correct the comparison reference where results disagree, and leave mappings without meaningful test values marked unverified.
+- [ ] Give `EmailToolKitTests` and `OutlookSessionIntegrationTests` the `Integration` category, so a category filter excludes live Outlook.
+- [ ] A minimal .NET Framework 4.7.2 consumer of the package fails to load `System.Memory` without a binding redirect. Find the cause.
+- [ ] Correct the malformed LinkedIn link in the README.
 
 ## Investigations needing reproduction
 
@@ -49,6 +85,13 @@ Record the version, input, Outlook state, reproduction steps, and expected resul
 - [ ] Improve merge/progress output with item/folder counts, skipped types, and cases with nothing to process.
 - [ ] Reproduce remaining missing-method/test reports; distinguish stale assemblies from API changes using the historical audit.
 - [ ] Review logging when a consuming application supplies no configuration.
+- [ ] Found by reading the code: contact `Anniversary`, and appointment `ReminderMinutesBeforeStart` and time zones, are not hashed.
+- [ ] Found by reading the code: `MergeStores` does not reject identical source and destination stores.
+- [ ] Found by reading the code: `remove-duplicates` without a path processes every attached store, including OST and IMAP.
+- [ ] Found by reading the code: six merge and move callers ignore the `SafeDelete` result, and several commands return zero after failures.
+- [ ] Found by reading the code: `list-top-senders` may dereference a null store, and duplicate listing may treat non-mail items as mail.
+- [ ] `remove-empty-folders` requires a path, so its all-stores branch is unreachable.
+- [ ] Check whether the Serilog file sink still stops silently at its default size limit.
 
 ## Version 2 design candidates
 
@@ -61,6 +104,8 @@ These require design review; they do not authorize breaking changes in 1.x.
 - [ ] Consider a success result for `DbxDirectoryToPst` as an intentional major-version change; retain released void signatures in 1.x.
 - [ ] Review obsolete wrappers, account-based constructors, singleton use, store-removal methods, and ID naming. Require usable migration paths before further deprecation/removal.
 - [ ] Define profile selection and ownership/lifetime of returned Outlook objects.
+- [ ] Reconcile the synchronous and asynchronous copies. The asynchronous ones move COM calls to pool threads, `Main` runs MTA, and `MoveAsync` never uses its cancellation token.
+- [ ] Extract hash serialization from the COM reads so it can be tested without Outlook.
 
 ## Feature candidates and related projects
 
@@ -73,6 +118,8 @@ These require design review; they do not authorize breaking changes in 1.x.
 - [ ] Review DBX file/header validation, tree ordering/indexes, iteration, interim folders, and malformed-message coverage in DbxOutlookExpress; track implementation there.
 - [ ] Revisit a client-validation callback in CommandLine.Commands. Move `--timeout` validation only after a tested replacement exists; check old command-line bug notes against specific reproductions.
 - [ ] Optionally submit the [MsgKit read-receipt issue draft](DevelopmentNotes.md#unsent-upstream-issue-draft). Retire the local adapter workaround only after a suitable upstream fix passes regression tests.
+- [ ] Add opt-in normalization for duplicate comparison only, with separate switches for bodies and import-added headers, and case-insensitive header names. Report matches and choose which copy to keep before removal uses it.
+- [ ] Before merging `feature/get-mail-bodies`, stop `export-eml` from losing or corrupting content while reporting success, report a missing folder cleanly, release the store, and document what EML export does not keep.
 
 ## Historical research
 
