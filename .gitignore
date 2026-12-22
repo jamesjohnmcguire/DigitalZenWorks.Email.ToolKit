@@ -6,6 +6,7 @@ x86/
 [Bb]in/
 [Oo]bj/
 [Ll]og/
+artifacts/
 
 # Visual Studio cache/options directory
 .vs/
