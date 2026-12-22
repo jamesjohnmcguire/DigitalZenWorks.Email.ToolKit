@@ -44,12 +44,12 @@
 		<PackageReference Include="Common.Logging" Version="3.4.1" />
 		<PackageReference Include="Common.Logging.Core" Version="3.4.1" />
 		<!-- MsgKit 3.0.6 cannot load MimeKit 5's split assemblies. -->
-		<PackageReference Include="MimeKit" Version="4.18.2" />
-		<PackageReference Include="MsgKit" Version="3.0.6" />
+		<PackageReference Include="MimeKit" Version="5.2.0" />
+		<PackageReference Include="MsgKit" Version="3.1.0" />
 		<!-- Interim Security Fix for Transitive Package -->
 		<!-- Review removal when upstream requires patched versions. -->
 		<PackageReference Include="OpenMcdf" Version="3.4.0" />
-		<PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+		<PackageReference Include="Roslynator.Analyzers" Version="5.1.0">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
@@ -67,7 +67,7 @@
 	<ItemGroup Condition="'$(TargetFramework)' != 'net472'">
 		<!-- Interim Security Fix for Transitive Package -->
 		<!-- Review removal when upstream requires patched versions. -->
-		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(Configuration)'=='Debug'">
