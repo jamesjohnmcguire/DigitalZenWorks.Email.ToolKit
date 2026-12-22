@@ -1,6 +1,6 @@
 @ECHO OFF
-CD %~dp0
-CD ..
+CD /D "%~dp0..\SourceCode"
+IF ERRORLEVEL 1 EXIT /B 1
 
 DEL /S /Q *.csproj.user
 
