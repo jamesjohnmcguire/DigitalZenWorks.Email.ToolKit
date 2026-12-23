@@ -115,7 +115,9 @@ internal static class EmlConverter
 
 				htmlPart = null;
 			}
-			else if (message.Body is TextPart { IsPlain: true } text)
+			else if (message.Body is TextPart text &&
+				text.IsPlain == true &&
+				text.IsAttachment == false)
 			{
 				message.Body = new MultipartAlternative { text, htmlPart };
 				htmlPart = null;
@@ -123,6 +125,13 @@ internal static class EmlConverter
 			else if (message.Body == null)
 			{
 				message.Body = htmlPart;
+				htmlPart = null;
+			}
+			else
+			{
+				// A lone attachment or other part stays beside the new body.
+				message.Body =
+					new Multipart("mixed") { htmlPart, message.Body };
 				htmlPart = null;
 			}
 		}
