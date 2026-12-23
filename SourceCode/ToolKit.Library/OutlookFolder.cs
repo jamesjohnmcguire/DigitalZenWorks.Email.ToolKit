@@ -1490,12 +1490,12 @@ public class OutlookFolder
 				}
 				catch (System.Exception exception) when
 				(
-					exception is COMException ||
-					exception is IOException ||
-					exception is UnauthorizedAccessException ||
 					exception is ArgumentException ||
+					exception is COMException ||
 					exception is FormatException ||
-					exception is NotSupportedException)
+					exception is IOException ||
+					exception is NotSupportedException ||
+					exception is UnauthorizedAccessException)
 				{
 					failed++;
 					Log.Error("Cannot export item " + index + ": " + exception);
