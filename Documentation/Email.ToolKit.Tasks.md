@@ -47,6 +47,7 @@ Reproduced by running the code, or observed on real data.
 
 ## Testing and maintainability
 
+- [ ] Investigate why Outlook stops attaching PST files, mostly during test suite runs. Every later attach fails with "The Outlook data file (.pst) failed to load for this session" until Outlook is restarted. The cause is unknown.
 - [ ] Separately on `main`, consider moving existing encoding and timeout readers into CommandsOptions and extracting shared integer/range validation. Preserve current command behavior and include the associated regression tests; keep this consolidation out of the experimental EML export work.
 - [ ] Add focused `NormalizeFolderName` tests, including regex cases.
 - [ ] Organize fixtures by subject (`CommandLine`, `Conversion`, `Outlook`, `Compatibility`), splitting `EmailToolKitTests` incrementally without changing setup/cleanup behavior. Review remaining `Test` prefixes; keep methods alphabetical and execution independent.
