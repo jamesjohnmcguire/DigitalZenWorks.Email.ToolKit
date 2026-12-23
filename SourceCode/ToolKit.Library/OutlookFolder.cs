@@ -1494,7 +1494,8 @@ public class OutlookFolder
 					exception is IOException ||
 					exception is UnauthorizedAccessException ||
 					exception is ArgumentException ||
-					exception is FormatException)
+					exception is FormatException ||
+					exception is NotSupportedException)
 				{
 					failed++;
 					Log.Error("Cannot export item " + index + ": " + exception);

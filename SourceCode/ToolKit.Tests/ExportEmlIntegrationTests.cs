@@ -59,6 +59,36 @@ internal sealed class ExportEmlIntegrationTests
 	}
 
 	/// <summary>
+	/// Verifies a message with an attached message is reported as a failure
+	/// while other messages are still exported.
+	/// </summary>
+	[Test]
+	public void ExportFailsMessageWithAttachedMessage()
+	{
+		using DuplicateTestData data = new();
+		Outlook.MailItem inner = data.CreateMail(true);
+		Outlook.MailItem outer = data.CreateMail();
+		Outlook.Attachments attachments = outer.Attachments;
+		Outlook.Attachment attachment = attachments.Add(
+			inner, Outlook.OlAttachmentType.olEmbeddeditem);
+		outer.Save();
+		string innerId = inner.EntryID;
+		DuplicateTestData.Release(attachment, attachments, outer, inner);
+		string output = Path.Combine(directory.FullName, "output");
+		string[] parameters = [data.StorePath, "Candidates", output];
+		Command command = new("export-eml", [], parameters);
+		OutlookService service = CreateConnectedService(data);
+
+		int result = Commands.ExportEml(service, command);
+
+		Assert.That(result, Is.Not.Zero);
+		Assert.That(
+			Directory.GetFiles(output),
+			Is.EqualTo(new[] { Path.Combine(output, innerId + ".eml") }));
+		Assert.That(data.GetItemIds(), Has.Count.EqualTo(2));
+	}
+
+	/// <summary>
 	/// Verifies a missing folder throws without creating source folders.
 	/// </summary>
 	[Test]

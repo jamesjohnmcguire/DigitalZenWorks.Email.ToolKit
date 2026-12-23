@@ -20,6 +20,8 @@ Experimental EML export
   exports and non-mail items. Preserve HTML that Outlook recovers from RTF.
 - Process only the selected folder and preserve source messages. The source
   store remains attached. Library callers can use OutlookStore.ExportEml.
+- Report a message with an attached message as a failure and do not export
+  it, rather than writing it without the attachment.
 
 Release 1.14.2
 

@@ -8,17 +8,23 @@
 
 namespace DigitalZenWorks.Email.ToolKit;
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
 using MimeKit;
 using MsgKit;
+using OpenMcdf;
 
 /// <summary>
 /// Converts between EML and MSG while preserving selected message content.
 /// </summary>
 internal static class EmlConverter
 {
+	private const string AttachmentPrefix = "__attach_version1.0_";
+	private const string ObjectStorageName = "__substg1.0_3701000D";
+	private const string PropertiesStreamName = "__properties_version1.0";
+
 	/// <summary>
 	/// Converts a source EML file without modifying its archived contents.
 	/// </summary>
@@ -64,9 +70,17 @@ internal static class EmlConverter
 	/// <param name="msgFile">The readable, seekable MSG input stream.</param>
 	/// <param name="emlFile">The writable EML output stream.</param>
 	/// <param name="outlookHtml">The HTML Outlook exposes for the item.</param>
+	/// <exception cref="NotSupportedException">The message has an attached
+	/// message, which the conversion would drop.</exception>
 	internal static void ConvertMsgToEml(
 		Stream msgFile, Stream emlFile, string? outlookHtml)
 	{
+		if (HasEmbeddedMessage(msgFile) == true)
+		{
+			throw new NotSupportedException(
+				"Messages with attached messages cannot be exported yet.");
+		}
+
 		// MsgKit decodes stored HTML as UTF-8, whatever its code page.
 		string? storedHtml = MsgHtmlReader.ReadNonUtf8Html(msgFile);
 
@@ -218,6 +232,43 @@ internal static class EmlConverter
 		MemoryStream content = new(fields, false);
 		attachment.Content = new MimeContent(content);
 		return attachment;
+	}
+
+	// MsgKit leaves attached messages out without reporting it.
+	private static bool HasEmbeddedMessage(Stream msgFile)
+	{
+		bool found = false;
+		long position = msgFile.Position;
+
+		using (RootStorage root =
+			RootStorage.Open(msgFile, StorageModeFlags.LeaveOpen))
+		{
+			foreach (EntryInfo entry in root.EnumerateEntries())
+			{
+				if (entry.Name.StartsWith(
+					AttachmentPrefix, StringComparison.Ordinal) == true)
+				{
+					Storage attachment = root.OpenStorage(entry.Name);
+
+					// An attached message is stored as a nested storage with
+					// its own properties, unlike an OLE object.
+					if (attachment.TryOpenStorage(
+						ObjectStorageName, out Storage? content) == true &&
+						content.TryOpenStream(
+							PropertiesStreamName, out CfbStream? properties) ==
+							true)
+					{
+						properties.Dispose();
+						found = true;
+						break;
+					}
+				}
+			}
+		}
+
+		msgFile.Position = position;
+
+		return found;
 	}
 
 	private static bool ReplaceHtmlBody(MimeMessage message, string html)
