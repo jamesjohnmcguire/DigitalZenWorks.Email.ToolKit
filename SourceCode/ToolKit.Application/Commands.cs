@@ -97,6 +97,39 @@ internal static class Commands
 	}
 
 	/// <summary>
+	/// Deletes one item from a PST file.
+	/// </summary>
+	/// <param name="outlook">The service used to connect to Outlook.</param>
+	/// <param name="command">The validated PST file path and entry ID.
+	/// </param>
+	/// <returns>Zero if the item was deleted; otherwise -1.</returns>
+	internal static int DeleteItem(IOutlookService outlook, Command command)
+	{
+		int result = -1;
+
+		bool connected = OutlookConnect(outlook, command);
+
+		if (connected == true)
+		{
+			string storePath =
+				CommandsOptions.GetStorePath(command.Parameters);
+			CommandOption entryId = command.GetOption("i", "entry-id");
+
+			IOutlookSession session = outlook.Session;
+			OutlookStore store = OutlookStore.FromSession(session);
+
+			bool success = store.DeleteItem(storePath, entryId.Parameter);
+
+			if (success == true)
+			{
+				result = 0;
+			}
+		}
+
+		return result;
+	}
+
+	/// <summary>
 	/// Displays details of an Outlook item identified by its entry ID.
 	/// </summary>
 	/// <param name="outlook">The service used to connect to Outlook.</param>
@@ -696,6 +729,35 @@ internal static class Commands
 				errorMessage =
 					"The --count (-c) value must be a positive integer.";
 			}
+		}
+
+		return errorMessage;
+	}
+
+	/// <summary>
+	/// Validates delete arguments before any Outlook connection.
+	/// </summary>
+	/// <param name="command">The command with the PST file path and entry ID.
+	/// </param>
+	/// <returns>Null if the arguments are valid; otherwise, the error message.
+	/// </returns>
+	internal static string ValidateDeleteItem(Command command)
+	{
+		string errorMessage = null;
+		CommandOption entryId = command.GetOption("i", "entry-id");
+
+		bool countValid = CommandsOptions.HasArgumentCount(
+			command.Parameters, 1, 1);
+
+		if (countValid == false ||
+			string.IsNullOrWhiteSpace(entryId?.Parameter) == true)
+		{
+			errorMessage = "Usage: delete <PST> --entry-id <id>.";
+		}
+		else if (CommandsOptions.IsValidPstFile(command.Parameters[0]) == false)
+		{
+			errorMessage = "Invalid or missing source PST: " +
+				command.Parameters[0];
 		}
 
 		return errorMessage;

@@ -12,6 +12,8 @@ namespace DigitalZenWorks.Email.ToolKit.Tests;
 using System;
 using System.IO;
 using System.Threading;
+using DigitalZenWorks.CommandLine.Commands;
+using DigitalZenWorks.Email.ToolKit.Application;
 using NUnit.Framework;
 using Outlook = Microsoft.Office.Interop.Outlook;
 
@@ -23,6 +25,31 @@ using Outlook = Microsoft.Office.Interop.Outlook;
 [NonParallelizable]
 internal sealed class ItemDeletionIntegrationTests
 {
+	/// <summary>
+	/// Verifies the command deletes the item named by its entry ID.
+	/// </summary>
+	[Test]
+	public void DeleteCommandDeletesItem()
+	{
+		using DuplicateTestData data = new();
+		string deleteId = CreateMail(data);
+		OutlookConnection connection = new(data.Session);
+		FakeOutlookFactory factory = new();
+		factory.IsAvailable = true;
+		factory.Connection = connection;
+		OutlookService service = new();
+		Assert.That(service.Connect(factory), Is.True);
+		CommandOption entryId = new("i", "entry-id", true);
+		entryId.Parameter = deleteId;
+		Command command = new("delete", [entryId], [data.StorePath]);
+
+		int result = Commands.DeleteItem(service, command);
+
+		Assert.That(result, Is.Zero);
+		Assert.That(data.GetItemIds(), Is.Empty);
+		Assert.That(data.GetDeletedCount(), Is.EqualTo(1));
+	}
+
 	/// <summary>
 	/// Verifies only the identified item moves to Deleted Items.
 	/// </summary>

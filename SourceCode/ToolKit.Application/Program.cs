@@ -102,6 +102,9 @@ internal static class Program
 				case "dbx-to-pst":
 					result = Commands.DbxToPst(outlook, command);
 					break;
+				case "delete":
+					result = Commands.DeleteItem(outlook, command);
+					break;
 				case "details":
 					result = Commands.Details(outlook, command);
 					break;
@@ -284,6 +287,14 @@ internal static class Program
 		Command details = new(
 			"details", null, 2, "Show details of given item");
 		commands.Add(details);
+
+		CommandOption entryId = new("i", "entry-id", true);
+		options = [entryId];
+
+		Command delete = new(
+			"delete", options, 1, "Delete one item from a PST file");
+		delete.Validator = Commands.ValidateDeleteItem;
+		commands.Add(delete);
 
 		Command exportEml = new(
 			"export-eml",
