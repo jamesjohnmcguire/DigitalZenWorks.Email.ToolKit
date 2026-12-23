@@ -9,10 +9,74 @@ Experimental EML export
 - Process only the selected folder and preserve source messages. The source
   store remains attached. Library callers can use OutlookStore.ExportEml.
 
+Release 1.14.2
+
+Target frameworks
+- Add a net11.0-windows target to the library. The application now targets
+  .NET 11.
+
 Outlook store paths
 - Match PST paths through symbolic links and directory junctions, including
   links in parent directories. Store lookup and path-based removal accept
   either the alias or the resolved path.
+
+Dry runs
+- Do not empty Deleted Items when RemoveDuplicates or RemoveDuplicatesAsync
+  is called with both dryRun and flush. Previously, library callers could
+  permanently lose those items and folders. The command line already
+  ignored flush during a dry run.
+- Do not delete empty nested Deleted Items or Deleted Messages folders
+  during a merge-folders dry run. Log what would be deleted instead.
+
+Folder removal
+- Report failure from SafeDelete when Outlook returns from Delete without
+  deleting the folder, and log a warning. Empty-folder removal counts no
+  longer include these folders.
+
+Folder identity
+- Make RemoveFolder remove the folder it was given and checked. It
+  previously removed whichever sibling was at the supplied index, which
+  permanently deleted that folder and its contents if the index was
+  wrong. The index parameter is now ignored.
+
+Duplicate comparison documentation
+- List every mail property as compared, compared only when strict, or not
+  compared, with its MAPI counterpart. See
+  Documentation/Email.ToolKit.DuplicateComparison.md.
+
+Import
+- Return null from AddMsgFile when saving or moving the message fails.
+  It previously returned the item left in the default store as if it
+  had been imported. The item is not deleted; its folder, entry ID, and
+  subject are logged.
+
+Hash values
+- Document that hash values are not permanent identifiers and should not
+  be persisted. Recalculate them before comparing.
+
+Duplicate comparison
+- Prevent false duplicate matches and deletion when distinct combinations
+  of contact or appointment string properties join to the same text, such
+  as the same number stored as a mobile or a pager number.
+- Distinguish contacts that differ in IsMarkedAsTask and Journal, which
+  previously shared one bit in the hash.
+- Include the recurrence pattern in appointment hashes. Previously, for
+  example, weekly and monthly series with the same start could match.
+- Contact and appointment hash values change. Recalculate previously
+  stored hashes before comparing them with hashes from this version.
+
+Command line
+- Reject invalid --timeout (-t) values before running any command.
+- Accept a value for the list-top-senders --count (-c) option, and reject
+  values that are not positive integers.
+
+Dependency compatibility
+- Update CommandLine.Commands to 1.6.0 for Release builds of the
+  application, which now require its command validator support.
+- Update System.Security.Cryptography.Pkcs to 11.0.1. Version 11.0.0 has a
+  high severity advisory (CVE-2026-128145). The .NET Framework target does
+  not reference this package.
+- Update the application's Serilog packages.
 
 Release 1.14.1
 

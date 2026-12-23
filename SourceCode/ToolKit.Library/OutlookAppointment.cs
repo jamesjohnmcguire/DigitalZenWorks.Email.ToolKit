@@ -101,6 +101,14 @@ public class OutlookAppointment
 			appointmentItem.UserProperties);
 		buffers.Add(buffer);
 
+		string recurrence = GetRecurrence();
+
+		if (recurrence != null)
+		{
+			buffer = Encoding.UTF8.GetBytes(recurrence);
+			buffers.Add(buffer);
+		}
+
 		byte[] itemBytes = new byte[2];
 		itemBytes = BitBytes.CopyUshortToByteArray(
 			itemBytes, 0, booleans);
@@ -147,6 +155,14 @@ public class OutlookAppointment
 			appointmentItem.UserProperties);
 		propertiesText += Environment.NewLine;
 
+		string recurrence = GetRecurrence();
+
+		if (recurrence != null)
+		{
+			propertiesText += recurrence;
+			propertiesText += Environment.NewLine;
+		}
+
 		return propertiesText;
 	}
 
@@ -159,6 +175,67 @@ public class OutlookAppointment
 		string synopses = GetSynopses(appointmentItem);
 
 		return synopses;
+	}
+
+	/// <summary>
+	/// Formats the values that define a recurring series.
+	/// </summary>
+	/// <param name="recurrenceType">The recurrence type.</param>
+	/// <param name="interval">The number of units between events.</param>
+	/// <param name="dayOfWeekMask">The days of the week.</param>
+	/// <param name="dayOfMonth">The day of the month.</param>
+	/// <param name="monthOfYear">The month of the year.</param>
+	/// <param name="instance">The week instance within the month.</param>
+	/// <param name="patternStart">The first date of the series.</param>
+	/// <param name="patternEnd">The last date of the series.</param>
+	/// <param name="noEndDate">Whether the series never ends.</param>
+	/// <param name="occurrences">The number of events.</param>
+	/// <param name="startTime">The time each event starts.</param>
+	/// <param name="duration">The length of each event in minutes.</param>
+	/// <returns>The text to hash.</returns>
+	internal static string FormatRecurrence(
+		int recurrenceType,
+		int interval,
+		int dayOfWeekMask,
+		int dayOfMonth,
+		int monthOfYear,
+		int instance,
+		DateTime patternStart,
+		DateTime patternEnd,
+		bool noEndDate,
+		int occurrences,
+		DateTime startTime,
+		int duration)
+	{
+		CultureInfo culture = CultureInfo.InvariantCulture;
+		string end = string.Empty;
+		string count = string.Empty;
+
+		// Outlook supplies placeholders for a series without an end.
+		if (noEndDate == false)
+		{
+			end = patternEnd.ToString("yyyy-MM-dd", culture);
+			count = occurrences.ToString(culture);
+		}
+
+		string[] values =
+		[
+			recurrenceType.ToString(culture),
+			interval.ToString(culture),
+			dayOfWeekMask.ToString(culture),
+			dayOfMonth.ToString(culture),
+			monthOfYear.ToString(culture),
+			instance.ToString(culture),
+			patternStart.ToString("yyyy-MM-dd", culture),
+			end,
+			count,
+			startTime.ToString("HH:mm:ss", culture),
+			duration.ToString(culture)
+		];
+
+		string text = OutlookItem.JoinStringProperties(values, true);
+
+		return text;
 	}
 
 	private ushort GetBooleans()
@@ -321,9 +398,45 @@ public class OutlookAppointment
 		return enumsText;
 	}
 
+	private string GetRecurrence()
+	{
+		string recurrence = null;
+
+		// Asking a single appointment for its pattern makes it recurring.
+		if (appointmentItem.IsRecurring == true)
+		{
+			RecurrencePattern pattern =
+				appointmentItem.GetRecurrencePattern();
+
+			try
+			{
+				recurrence = FormatRecurrence(
+					(int)pattern.RecurrenceType,
+					pattern.Interval,
+					(int)pattern.DayOfWeekMask,
+					pattern.DayOfMonth,
+					pattern.MonthOfYear,
+					pattern.Instance,
+					pattern.PatternStartDate,
+					pattern.PatternEndDate,
+					pattern.NoEndDate,
+					pattern.Occurrences,
+					pattern.StartTime,
+					pattern.Duration);
+			}
+			finally
+			{
+				Marshal.ReleaseComObject(pattern);
+			}
+		}
+
+		return recurrence;
+	}
+
 	private string GetStringProperties(
 		bool strict = false,
-		bool ignoreConversation = true)
+		bool ignoreConversation = true,
+		bool preserveBoundaries = false)
 	{
 		string billingInformation = null;
 
@@ -367,26 +480,29 @@ public class OutlookAppointment
 		string resources = appointmentItem.Resources;
 		string subject = appointmentItem.Subject;
 
-		StringBuilder builder = new();
-		builder.Append(billingInformation);
-		builder.Append(body);
-		builder.Append(categories);
-		builder.Append(companies);
-		builder.Append(conversationID);
-		builder.Append(conversationTopic);
-		builder.Append(globalAppointmentID);
-		builder.Append(location);
-		builder.Append(meetingWorkspaceURL);
-		builder.Append(messageClass);
-		builder.Append(mileage);
-		builder.Append(optionalAttendees);
-		builder.Append(organizer);
-		builder.Append(reminderSoundFile);
-		builder.Append(requiredAttendees);
-		builder.Append(resources);
-		builder.Append(subject);
+		string[] properties =
+		[
+			billingInformation,
+			body,
+			categories,
+			companies,
+			conversationID,
+			conversationTopic,
+			globalAppointmentID,
+			location,
+			meetingWorkspaceURL,
+			messageClass,
+			mileage,
+			optionalAttendees,
+			organizer,
+			reminderSoundFile,
+			requiredAttendees,
+			resources,
+			subject,
+		];
 
-		string stringProperties = builder.ToString();
+		string stringProperties = OutlookItem.JoinStringProperties(
+			properties, preserveBoundaries);
 
 		return stringProperties;
 	}
@@ -395,7 +511,8 @@ public class OutlookAppointment
 		bool strict = false,
 		bool ignoreConversation = true)
 	{
-		string buffer = GetStringProperties(strict, ignoreConversation);
+		string buffer = GetStringProperties(
+			strict, ignoreConversation, preserveBoundaries: true);
 
 		Encoding encoding = Encoding.UTF8;
 		byte[] data = encoding.GetBytes(buffer);

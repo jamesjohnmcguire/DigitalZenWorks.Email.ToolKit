@@ -50,6 +50,10 @@ public class OutlookItem : IContentItem
 	/// Gets the item's hash text.
 	/// </summary>
 	/// <value>The item's hash stext.</value>
+	/// <remarks>An opaque value for finding duplicates, not a permanent
+	/// identifier. It can change between library versions, comparison
+	/// options, runtimes, cultures, time zones, and Outlook configurations.
+	/// Do not persist it; recalculate before comparing.</remarks>
 	public string Hash
 	{
 		get
@@ -649,6 +653,10 @@ public class OutlookItem : IContentItem
 	/// </summary>
 	/// <param name="mapiItem">The items to compute.</param>
 	/// <returns>The item's hash encoded in base 64.</returns>
+	/// <remarks>An opaque value for finding duplicates, not a permanent
+	/// identifier. It can change between library versions, comparison
+	/// options, runtimes, cultures, time zones, and Outlook configurations.
+	/// Do not persist it; recalculate before comparing.</remarks>
 	public static async Task<string> GetHashAsync(object mapiItem)
 	{
 		string hashBase64 = null;
@@ -1155,6 +1163,36 @@ public class OutlookItem : IContentItem
 	public async Task MoveAsync(MAPIFolder destination)
 	{
 		await MoveAsync(mapiItem, destination).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Joins string properties into the text to hash or display.
+	/// </summary>
+	/// <param name="properties">The property values, in order.</param>
+	/// <param name="preserveBoundaries">Whether to prefix each value with
+	/// its length, so that different values cannot join to the same text.
+	/// </param>
+	/// <returns>The joined text.</returns>
+	internal static string JoinStringProperties(
+		IEnumerable<string> properties, bool preserveBoundaries)
+	{
+		StringBuilder builder = new();
+
+		foreach (string item in properties)
+		{
+			if (preserveBoundaries == true)
+			{
+				int length = item?.Length ?? 0;
+				builder.Append(length.ToString(CultureInfo.InvariantCulture));
+				builder.Append(':');
+			}
+
+			builder.Append(item);
+		}
+
+		string text = builder.ToString();
+
+		return text;
 	}
 
 	private static bool DoubleCheckDuplicate(

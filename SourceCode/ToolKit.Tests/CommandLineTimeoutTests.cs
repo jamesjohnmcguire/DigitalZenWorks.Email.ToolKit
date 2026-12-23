@@ -279,6 +279,24 @@ internal sealed class CommandLineTimeoutTests
 	}
 
 	/// <summary>
+	/// Verifies the last occurrence of a repeated timeout is the one used.
+	/// </summary>
+	/// <param name="first">The first value given.</param>
+	/// <returns>A task representing the asynchronous test.</returns>
+	[TestCase("abc")]
+	[TestCase("20")]
+	public async Task OutlookTimeoutUsesLastValue(string first)
+	{
+		FakeOutlookService outlook = new();
+		string[] arguments = ["merge-folders", "-t", first, "-t", "37"];
+
+		await Program.RunAsync(arguments, outlook).ConfigureAwait(false);
+
+		Assert.That(outlook.ConnectCallCount, Is.EqualTo(1));
+		Assert.That(outlook.LastTimeoutSeconds, Is.EqualTo(37));
+	}
+
+	/// <summary>
 	/// Verifies omitting the option preserves the ten-second probe timeout for
 	/// every Outlook command through its connection handler.
 	/// </summary>

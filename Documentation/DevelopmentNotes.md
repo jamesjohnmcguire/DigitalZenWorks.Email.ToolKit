@@ -156,7 +156,7 @@ An on-demand Windows VM with a dedicated profile, test data, snapshots, and a si
 
 ## Dependency regression checks
 
-MsgKit 3.0.6 requires MimeKit 4.x; keep MimeKit at 4.18.2 until an upstream update supports the split assemblies introduced in MimeKit 5. Explicit OpenMcdf 3.4.0 and System.Security.Cryptography.Pkcs 11.0.0 references provide security minimums (the latter outside the .NET Framework target). Confirm those minimums in generated package metadata. Remove interim references only when upstream dependencies retain the fixes.
+MsgKit 3.0.6 requires MimeKit 4.x; keep MimeKit at 4.18.2 until an upstream update supports the split assemblies introduced in MimeKit 5. Explicit OpenMcdf 3.4.0 and System.Security.Cryptography.Pkcs 11.0.1 references provide security minimums (the latter outside the .NET Framework target). Confirm those minimums in generated package metadata. Remove interim references only when upstream dependencies retain the fixes.
 
 `MsgKitConversionTests` exercises the production adapter without Outlook, checking attachment bytes, names, IDs, HTML references, read-receipt fields, nested/attached messages, and unchanged source files. `MsgKitAttachmentTests` retains a valid upstream inline-attachment control. Check retained content, not merely the absence of exceptions.
 
@@ -271,3 +271,23 @@ Email.ToolKit has a local workaround that represents these fields as an ordinary
 ## Export EML Files
 	Example Usage:
 		Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment %USERPROFILE%\Data\Clients\DigitalZenWorks\JobsDb\Emails
+
+## Building
+	For one-off builds, use:
+		MSBuild.exe -p:Configuration=Release;DebugType=embedded;IncludeNativeLibrariesForSelfExtract=true;PublishDir=%CD%\Release\win-x64;PublishDocumentationFiles=false;PublishReadyToRun=true;PublishSingleFile=true;RuntimeIdentifier=win-x64;SelfContained=true -restore -t:Publish ToolKit.Application
+Export EMLs
+	Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment  %USERPROFILE%\Data\Emails
+Integrate Outlook 365
+	Code
+		using Azure.Identity;
+		using Microsoft.Graph;
+
+		var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
+		{
+			ClientId = "<your-app-id>",
+			TenantId = "consumers",
+			RedirectUri = new Uri("http://localhost")
+		});
+
+		var graph = new GraphServiceClient(credential, new[] { "Mail.ReadWrite" });
+		var messages = await graph.Me.Messages.GetAsync(r => r.QueryParameters.Top = 5);

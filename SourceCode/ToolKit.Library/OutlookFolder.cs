@@ -1029,8 +1029,11 @@ public class OutlookFolder
 	/// Remove folder from PST store.
 	/// </summary>
 	/// <param name="folder">The folder to remove.</param>
-	/// <param name="subFolderIndex">The index of the sub-folder.</param>
+	/// <param name="subFolderIndex">Ignored, as it can name another folder.
+	/// Retained for compatibility.</param>
 	/// <param name="force">Whether to force the removal.</param>
+	/// <remarks>Removal is permanent. Unlike <see cref="SafeDelete"/>, it
+	/// does not move the folder to Deleted Items.</remarks>
 	public static void RemoveFolder(
 		MAPIFolder folder,
 		int subFolderIndex,
@@ -1070,7 +1073,11 @@ public class OutlookFolder
 
 					MAPIFolder parentFolder = GetParent(folder);
 
-					parentFolder?.Folders.Remove(subFolderIndex);
+					if (parentFolder != null)
+					{
+						RemoveFromParent(parentFolder, folder);
+						Marshal.ReleaseComObject(parentFolder);
+					}
 				}
 			}
 		}
@@ -1080,7 +1087,8 @@ public class OutlookFolder
 	/// Remove folder from PST store.
 	/// </summary>
 	/// <param name="path">The path of current folder.</param>
-	/// <param name="subFolderIndex">The index of the sub-folder.</param>
+	/// <param name="subFolderIndex">Ignored, as it can name another folder.
+	/// Retained for compatibility.</param>
 	/// <param name="subFolder">The sub-folder.</param>
 	/// <param name="force">Whether to force the removal.</param>
 	[Obsolete("Use RemoveFolder(subFolder, subFolderIndex, force) " +
@@ -1100,27 +1108,20 @@ public class OutlookFolder
 	/// <param name="folder">The folder to delete.</param>
 	/// <returns>Indicates whether the folder was actually deleted
 	/// or not.</returns>
+	/// <remarks>Outlook can return from Delete without deleting, for example
+	/// when Deleted Items already holds many folders of the same name. The
+	/// removal is therefore confirmed, waiting up to about a second.</remarks>
 	public static bool SafeDelete(MAPIFolder folder)
 	{
 		bool isDeleted = false;
 
 		if (folder != null)
 		{
-			if (folder.Folders.Count == 0 && folder.Items.Count == 0)
-			{
-				bool isReservedFolder = IsReservedFolder(folder);
+			bool canDelete = CanSafelyDelete(folder);
 
-				if (isReservedFolder == true)
-				{
-					string name = folder.Name;
-					Log.Warn("Not deleting reserved folder: " +
-						name);
-				}
-				else
-				{
-					folder.Delete();
-					isDeleted = true;
-				}
+			if (canDelete == true)
+			{
+				isDeleted = DeleteAndConfirm(folder);
 			}
 		}
 
@@ -1172,10 +1173,14 @@ public class OutlookFolder
 	/// Add MSG file as MailItem in folder.
 	/// </summary>
 	/// <remarks>The caller is responsible for deleting
-	/// the object.</remarks>
+	/// the object.
+	/// <para>Outlook opens the file into the default store's Inbox. If
+	/// saving or moving it then fails, it may remain there. It is not deleted;
+	/// its location is logged.</para></remarks>
 	/// <param name="pstFolder">The folder to add to.</param>
 	/// <param name="filePath">The MSG file path.</param>
-	/// <returns>A valid MailItem or null.</returns>
+	/// <returns>The item in the destination folder, or null if it was not
+	/// added there.</returns>
 	public MailItem AddMsgFile(MAPIFolder pstFolder, string filePath)
 	{
 		MailItem mailItem = null;
@@ -1186,23 +1191,35 @@ public class OutlookFolder
 
 			if (exists == true)
 			{
+				MailItem openedItem = null;
+
 				try
 				{
 					object rawItem = outlookSession.OpenSharedItem(filePath);
 
 					if (rawItem is MailItem item)
 					{
-						mailItem = item;
+						openedItem = item;
 
-						mailItem.UnRead = false;
-						mailItem.Save();
+						openedItem.UnRead = false;
+						openedItem.Save();
 
-						mailItem = mailItem.Move(pstFolder);
+						// Only a moved item counts as added.
+						mailItem = openedItem.Move(pstFolder);
 					}
 				}
 				catch (COMException exception)
 				{
 					Log.Error(exception.ToString());
+				}
+				finally
+				{
+					// Also covers failures that propagate to the caller.
+					if (mailItem == null && openedItem != null)
+					{
+						LogItemNotAdded(openedItem);
+						Marshal.ReleaseComObject(openedItem);
+					}
 				}
 			}
 			else
@@ -1581,6 +1598,54 @@ public class OutlookFolder
 		return hashTable;
 	}
 
+	private static bool CanSafelyDelete(MAPIFolder folder)
+	{
+		bool canDelete = false;
+
+		if (folder.Folders.Count == 0 && folder.Items.Count == 0)
+		{
+			bool isReservedFolder = IsReservedFolder(folder);
+
+			if (isReservedFolder == true)
+			{
+				string name = folder.Name;
+				Log.Warn("Not deleting reserved folder: " +
+					name);
+			}
+			else
+			{
+				canDelete = true;
+			}
+		}
+
+		return canDelete;
+	}
+
+	private static bool DeleteAndConfirm(MAPIFolder folder)
+	{
+		bool isDeleted = true;
+		MAPIFolder parent = GetParent(folder);
+		string name = folder.Name;
+
+		folder.Delete();
+
+		if (parent != null)
+		{
+			isDeleted = WaitForRemoval(parent, name);
+
+			if (isDeleted == false)
+			{
+				string parentPath = GetFolderPath(parent);
+				Log.Warn("At: " + parentPath +
+					" Outlook did not delete folder: " + name);
+			}
+
+			Marshal.ReleaseComObject(parent);
+		}
+
+		return isDeleted;
+	}
+
 	private static bool DoesSiblingFolderExist(
 		MAPIFolder folder, string folderName)
 	{
@@ -1595,6 +1660,29 @@ public class OutlookFolder
 		}
 
 		return folderExists;
+	}
+
+	private static int GetFolderIndex(Folders folders, string entryId)
+	{
+		int folderIndex = 0;
+		int count = folders.Count;
+
+		// Office uses 1 based indexes from VBA.
+		for (int index = 1; index <= count; index++)
+		{
+			MAPIFolder candidate = folders[index];
+			string candidateId = candidate.EntryID;
+
+			Marshal.ReleaseComObject(candidate);
+
+			if (entryId.Equals(candidateId, StringComparison.OrdinalIgnoreCase))
+			{
+				folderIndex = index;
+				break;
+			}
+		}
+
+		return folderIndex;
 	}
 
 	private static MAPIFolder GetPathFolder(
@@ -1793,6 +1881,49 @@ public class OutlookFolder
 		}
 	}
 
+	private static void LogItemNotAdded(MailItem item)
+	{
+		string location = "unknown";
+		string entryId = "unknown";
+		string subject = "unknown";
+
+		try
+		{
+			// In this order, so a failure still logs what was already read.
+			entryId = item.EntryID;
+			subject = item.Subject;
+
+			MAPIFolder parent = item.Parent as MAPIFolder;
+
+			if (parent != null)
+			{
+				location = GetFolderPath(parent);
+				Marshal.ReleaseComObject(parent);
+			}
+		}
+		catch (System.Exception exception) when
+			(exception is COMException ||
+			exception is InvalidCastException ||
+			exception is UnauthorizedAccessException)
+		{
+			// This runs while handling a failure, so must not replace it.
+			Log.Warn(exception.ToString());
+		}
+
+		const string template =
+			"Message not added to the destination folder. It was not " +
+			"deleted and may remain at: {0} Entry ID: {1} Subject: {2}";
+
+		string message = string.Format(
+			CultureInfo.InvariantCulture,
+			template,
+			location,
+			entryId,
+			subject);
+
+		Log.Error(message);
+	}
+
 	private static void LogIteratorException(
 		COMException exception, MAPIFolder source, int index)
 	{
@@ -1811,14 +1942,28 @@ public class OutlookFolder
 		Log.Error(exception.ToString());
 	}
 
-	private static bool MergeDeletedItemsFolder(MAPIFolder folder)
+	private static bool MergeDeletedItemsFolder(
+		MAPIFolder folder, bool dryRun)
 	{
 		bool removed = false;
 		string name = folder.Name;
 
 		if (DeletedFolders.Contains(name))
 		{
-			removed = SafeDelete(folder);
+			if (dryRun == true)
+			{
+				removed = CanSafelyDelete(folder);
+
+				if (removed == true)
+				{
+					string path = GetFolderPath(folder);
+					Log.Info("At: " + path + " WOULD delete empty folder");
+				}
+			}
+			else
+			{
+				removed = SafeDelete(folder);
+			}
 		}
 
 		return removed;
@@ -1851,6 +1996,34 @@ public class OutlookFolder
 		return Task.FromResult(count);
 	}
 
+	private static void RemoveFromParent(MAPIFolder parent, MAPIFolder folder)
+	{
+		string entryId = folder.EntryID;
+		Folders siblings = parent.Folders;
+
+		try
+		{
+			// Remove is permanent, so find and remove within one collection
+			// rather than trusting an index obtained earlier.
+			int index = GetFolderIndex(siblings, entryId);
+
+			if (index > 0)
+			{
+				siblings.Remove(index);
+			}
+			else
+			{
+				string parentPath = GetFolderPath(parent);
+				Log.Warn("At: " + parentPath +
+					" Folder to remove was not found: " + folder.Name);
+			}
+		}
+		finally
+		{
+			Marshal.ReleaseComObject(siblings);
+		}
+	}
+
 	private static string RemoveStoreFromPath(string path)
 	{
 #if NET5_0_OR_GREATER
@@ -1871,6 +2044,35 @@ public class OutlookFolder
 		}
 
 		return path;
+	}
+
+	private static bool WaitForRemoval(MAPIFolder parent, string name)
+	{
+		// Delete neither throws when it fails nor always updates immediately.
+		const int maximumAttempts = 20;
+		const int delayMilliseconds = 50;
+
+		bool removed = false;
+
+		for (int attempt = 1; attempt <= maximumAttempts; attempt++)
+		{
+			MAPIFolder remaining = GetSubFolder(parent, name);
+
+			if (remaining == null)
+			{
+				removed = true;
+				break;
+			}
+
+			Marshal.ReleaseComObject(remaining);
+
+			if (attempt < maximumAttempts)
+			{
+				System.Threading.Thread.Sleep(delayMilliseconds);
+			}
+		}
+
+		return removed;
 	}
 
 	private void AddItemHashToTable(object item)
@@ -2300,7 +2502,7 @@ public class OutlookFolder
 		int processed = 0;
 		CheckForDuplicateFolders(folder, dryRun);
 
-		bool removed = MergeDeletedItemsFolder(folder);
+		bool removed = MergeDeletedItemsFolder(folder, dryRun);
 
 		if (removed == false)
 		{
@@ -2339,7 +2541,7 @@ public class OutlookFolder
 		await CheckForDuplicateFoldersAsync(folder, dryRun).
 			ConfigureAwait(false);
 
-		bool removed = MergeDeletedItemsFolder(folder);
+		bool removed = MergeDeletedItemsFolder(folder, dryRun);
 
 		if (removed == false)
 		{

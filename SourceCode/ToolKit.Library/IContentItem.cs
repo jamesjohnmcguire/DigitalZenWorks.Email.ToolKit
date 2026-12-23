@@ -17,6 +17,10 @@ public interface IContentItem
 	/// Gets the item's hash text.
 	/// </summary>
 	/// <value>The item's hash stext.</value>
+	/// <remarks>An opaque value for finding duplicates, not a permanent
+	/// identifier. It can change between library versions, comparison
+	/// options, runtimes, cultures, time zones, and Outlook configurations.
+	/// Do not persist it; recalculate before comparing.</remarks>
 	string Hash { get; }
 
 	/// <summary>

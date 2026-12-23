@@ -10,7 +10,7 @@
 
 This is a C# application and library for interacting with email messages and storage.
 
-It is a useful utility for converting email storage from Outlook Express, Windows Live Mail and Windows Mail.  It can migrate all .dbx and .eml files to .pst (Outlook) files.
+Among other uses, it can convert email storage from Outlook Express (.dbx), Windows Live Mail (.eml) and Windows Mail into .pst (Outlook) files.
 
 ## Documentation
 
@@ -18,6 +18,7 @@ It is a useful utility for converting email storage from Outlook Express, Window
 | --- | --- |
 | Using the NuGet library | [API overview](#library-and-api-usage) |
 | Connection behavior | [Outlook lifecycle](Documentation/OutlookLifecycle.md) |
+| Properties compared for duplicates | [Duplicate comparison](Documentation/Email.ToolKit.DuplicateComparison.md) |
 | Maintaining this repository | [Maintainer notes][maintainer-notes] |
 | Release changes | [Release notes](Documentation/ReleaseNotes.txt) |
 
@@ -47,18 +48,6 @@ git clone --recurse-submodules https://github.com/jamesjohnmcguire/DigitalZenWor
 
 See [Maintainer notes](Documentation/DevelopmentNotes.md) for local builds,
 release preparation, and explicit publishing commands.
-
-### Outlook service lifetime
-
-Reuse one `OutlookService` on the same STA thread for a workflow. Repeated
-successful `Connect()` calls reuse its connection and session.
-`Disconnect()` detaches without quitting a potentially shared Outlook.
-The timeout bounds the requested activation-probe wait, including cleanup;
-it neither cancels COM activation nor limits the whole `Connect()` call.
-
-See [Outlook lifetime and timeout design](Documentation/OutlookLifecycle.md)
-for ownership, retry behavior, compatibility, and the reasons for keeping
-the temporary STA probe separate from the real connection.
 
 ### Usage:
 
@@ -242,6 +231,22 @@ See [Outlook lifecycle][lifecycle]
 for the timeout boundary, ownership rules, and connection diagnostics.
 The NuGet package includes XML documentation for member details through
 IntelliSense and IDE API browsing.
+
+### Outlook service lifetime
+
+Reuse one `OutlookService` on the same STA thread for a workflow. Repeated
+successful `Connect()` calls reuse its connection and session.
+`Disconnect()` detaches without quitting a potentially shared Outlook.
+The timeout bounds the requested activation-probe wait, including cleanup;
+it neither cancels COM activation nor limits the whole `Connect()` call.
+
+See [Outlook lifetime and timeout design](Documentation/OutlookLifecycle.md)
+for ownership, retry behavior, compatibility, and the reasons for keeping
+the temporary STA probe separate from the real connection.
+
+### Hash values
+
+`OutlookItem.Hash` and `OutlookItem.GetHashAsync` return an opaque value for finding duplicates, not a permanent identifier. It can change between library versions, comparison options, runtimes, cultures, time zones, and Outlook configurations. Do not persist it; recalculate before comparing. The use of SHA-256 does not make the value stable, as the data being hashed can change.
 
 ### Existing migration APIs
 
