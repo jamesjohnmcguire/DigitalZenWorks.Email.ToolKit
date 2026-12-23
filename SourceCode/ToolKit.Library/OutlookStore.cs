@@ -115,6 +115,21 @@ public class OutlookStore
 	public OutlookSession OutlookSession { get { return outlookSession; } }
 
 	/// <summary>
+	/// Empty deleted items folder.
+	/// </summary>
+	/// <param name="store">The store to access.</param>
+	public static void EmptyDeletedItemsFolder(Store store)
+	{
+		if (store != null)
+		{
+			MAPIFolder deletedItemsFolder = store.GetDefaultFolder(
+					OlDefaultFolders.olFolderDeletedItems);
+
+			EmptyDeletedItemsFolder(deletedItemsFolder);
+		}
+	}
+
+	/// <summary>
 	/// Creates an Outlook store helper from the supplied session.
 	/// </summary>
 	/// <param name="outlookSession">The session reference, which must be an
@@ -133,21 +148,6 @@ public class OutlookStore
 	{
 		OutlookStore result = new(outlookSession);
 		return result;
-	}
-
-	/// <summary>
-	/// Empty deleted items folder.
-	/// </summary>
-	/// <param name="store">The store to access.</param>
-	public static void EmptyDeletedItemsFolder(Store store)
-	{
-		if (store != null)
-		{
-			MAPIFolder deletedItemsFolder = store.GetDefaultFolder(
-					OlDefaultFolders.olFolderDeletedItems);
-
-			EmptyDeletedItemsFolder(deletedItemsFolder);
-		}
 	}
 
 	/// <summary>
@@ -310,6 +310,46 @@ public class OutlookStore
 	}
 
 	/// <summary>
+	/// Deletes one item, identified by its entry id, from a PST store.
+	/// </summary>
+	/// <param name="pstFilePath">The existing PST file path.</param>
+	/// <param name="entryId">The entry id of the item.</param>
+	/// <returns>True if Outlook accepted the deletion.</returns>
+	/// <remarks>Outlook moves the item to Deleted Items. An item already in
+	/// Deleted Items is removed permanently.</remarks>
+	public bool DeleteItem(string pstFilePath, string entryId)
+	{
+		bool result = false;
+		Store store = outlookSession.GetStore(pstFilePath, false);
+
+		if (store != null)
+		{
+			object item = null;
+
+			try
+			{
+				item = outlookSession.GetItemFromIdInternal(
+					entryId, store.StoreID);
+			}
+			catch (COMException exception)
+			{
+				Log.Error(exception.ToString());
+			}
+
+			if (item == null)
+			{
+				Log.Error("Item not found: " + entryId);
+			}
+			else
+			{
+				result = OutlookItem.TryDelete(item);
+			}
+		}
+
+		return result;
+	}
+
+	/// <summary>
 	/// List the folders.
 	/// </summary>
 	/// <param name="pstFilePath">The PST file to check.</param>
@@ -340,6 +380,37 @@ public class OutlookStore
 
 			Marshal.ReleaseComObject(mapiItem);
 		}
+	}
+
+	/// <summary>
+	/// Exports mail in one Outlook folder to entry-ID-named EML files.
+	/// </summary>
+	/// <param name="pstFilePath">The existing PST file path.</param>
+	/// <param name="folderPath">The path within the Outlook store.</param>
+	/// <param name="outputDirectory">The destination directory.</param>
+	/// <returns>True if export completed without item failures.</returns>
+	/// <remarks>Only the selected folder is processed.</remarks>
+	public bool ExportEml(
+		string pstFilePath, string folderPath, string outputDirectory)
+	{
+		bool result = false;
+		Store store = outlookSession.GetStore(pstFilePath);
+
+		if (store != null)
+		{
+			MAPIFolder folder = OutlookFolder.GetExistingFolder(
+				store, folderPath);
+
+			if (folder != null)
+			{
+				Directory.CreateDirectory(outputDirectory);
+				result = OutlookFolder.ExportEml(folder, outputDirectory);
+
+				Marshal.ReleaseComObject(folder);
+			}
+		}
+
+		return result;
 	}
 
 	/// <summary>
@@ -403,77 +474,6 @@ public class OutlookStore
 		string synopses = outlookItem.Synopses;
 
 		return synopses;
-	}
-
-	/// <summary>
-	/// Deletes one item, identified by its entry id, from a PST store.
-	/// </summary>
-	/// <param name="pstFilePath">The existing PST file path.</param>
-	/// <param name="entryId">The entry id of the item.</param>
-	/// <returns>True if Outlook accepted the deletion.</returns>
-	/// <remarks>Outlook moves the item to Deleted Items. An item already in
-	/// Deleted Items is removed permanently.</remarks>
-	public bool DeleteItem(string pstFilePath, string entryId)
-	{
-		bool result = false;
-		Store store = outlookSession.GetStore(pstFilePath, false);
-
-		if (store != null)
-		{
-			object item = null;
-
-			try
-			{
-				item = outlookSession.GetItemFromIdInternal(
-					entryId, store.StoreID);
-			}
-			catch (COMException exception)
-			{
-				Log.Error(exception.ToString());
-			}
-
-			if (item == null)
-			{
-				Log.Error("Item not found: " + entryId);
-			}
-			else
-			{
-				result = OutlookItem.TryDelete(item);
-			}
-		}
-
-		return result;
-	}
-
-	/// <summary>
-	/// Exports mail in one Outlook folder to entry-ID-named EML files.
-	/// </summary>
-	/// <param name="pstFilePath">The existing PST file path.</param>
-	/// <param name="folderPath">The path within the Outlook store.</param>
-	/// <param name="outputDirectory">The destination directory.</param>
-	/// <returns>True if export completed without item failures.</returns>
-	/// <remarks>Only the selected folder is processed.</remarks>
-	public bool ExportEml(
-		string pstFilePath, string folderPath, string outputDirectory)
-	{
-		bool result = false;
-		Store store = outlookSession.GetStore(pstFilePath);
-
-		if (store != null)
-		{
-			MAPIFolder folder = OutlookFolder.GetExistingFolder(
-				store, folderPath);
-
-			if (folder != null)
-			{
-				Directory.CreateDirectory(outputDirectory);
-				result = OutlookFolder.ExportEml(folder, outputDirectory);
-
-				Marshal.ReleaseComObject(folder);
-			}
-		}
-
-		return result;
 	}
 
 	/// <summary>
