@@ -9,6 +9,8 @@
 namespace DigitalZenWorks.Email.ToolKit;
 
 using System.IO;
+using System.Linq;
+using System.Text;
 using MimeKit;
 using MsgKit;
 
@@ -56,7 +58,8 @@ internal static class EmlConverter
 	}
 
 	/// <summary>
-	/// Converts MSG to EML and fills in missing HTML from Outlook.
+	/// Converts MSG to EML, decoding stored HTML by its code page and filling
+	/// in missing HTML from Outlook.
 	/// </summary>
 	/// <param name="msgFile">The readable, seekable MSG input stream.</param>
 	/// <param name="emlFile">The writable EML output stream.</param>
@@ -64,7 +67,10 @@ internal static class EmlConverter
 	internal static void ConvertMsgToEml(
 		Stream msgFile, Stream emlFile, string? outlookHtml)
 	{
-		if (outlookHtml == null || outlookHtml.Length == 0)
+		// MsgKit decodes stored HTML as UTF-8, whatever its code page.
+		string? storedHtml = MsgHtmlReader.ReadNonUtf8Html(msgFile);
+
+		if (storedHtml == null && string.IsNullOrEmpty(outlookHtml) == true)
 		{
 			Converter.ConvertMsgToEml(msgFile, emlFile);
 		}
@@ -75,11 +81,27 @@ internal static class EmlConverter
 			converted.Position = 0;
 
 			using MimeMessage message = MimeMessage.Load(converted);
-			bool htmlMissing = string.IsNullOrEmpty(message.HtmlBody);
+			bool changed = false;
 
-			if (htmlMissing == true)
+			if (storedHtml != null)
 			{
-				AddHtmlBody(message, outlookHtml);
+				changed = ReplaceHtmlBody(message, storedHtml);
+			}
+
+			if (changed == false &&
+				string.IsNullOrEmpty(message.HtmlBody) == true)
+			{
+				string? html = storedHtml ?? outlookHtml;
+
+				if (string.IsNullOrEmpty(html) == false)
+				{
+					AddHtmlBody(message, html!);
+					changed = true;
+				}
+			}
+
+			if (changed == true)
+			{
 				message.WriteTo(emlFile);
 			}
 			else
@@ -196,6 +218,21 @@ internal static class EmlConverter
 		MemoryStream content = new(fields, false);
 		attachment.Content = new MimeContent(content);
 		return attachment;
+	}
+
+	private static bool ReplaceHtmlBody(MimeMessage message, string html)
+	{
+		TextPart? htmlPart = message.BodyParts.OfType<TextPart>().
+			FirstOrDefault(part =>
+				part.IsHtml == true && part.IsAttachment == false);
+
+		if (htmlPart != null)
+		{
+			htmlPart.SetText(Encoding.UTF8, html);
+			htmlPart.ContentTransferEncoding = ContentEncoding.QuotedPrintable;
+		}
+
+		return htmlPart != null;
 	}
 
 	/// <summary>
