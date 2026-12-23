@@ -1,0 +1,81 @@
+/////////////////////////////////////////////////////////////////////////////
+// <copyright file="ListFoldersIntegrationTests.cs"
+// company="James John McGuire">
+// Copyright © 2021 - 2026 James John McGuire. All Rights Reserved.
+// </copyright>
+/////////////////////////////////////////////////////////////////////////////
+
+#nullable enable
+
+namespace DigitalZenWorks.Email.ToolKit.Tests;
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using NUnit.Framework;
+using Outlook = Microsoft.Office.Interop.Outlook;
+
+/// <summary>
+/// Exercises folder listing against real test-owned PSTs.
+/// </summary>
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[NonParallelizable]
+internal sealed class ListFoldersIntegrationTests
+{
+	/// <summary>
+	/// Verifies no folder path lists the folders under the root.
+	/// </summary>
+	[Test]
+	public void ListFoldersAcceptsNoFolderPath()
+	{
+		using DuplicateTestData data = new();
+		OutlookStore store = OutlookStore.FromSession(data.Session);
+
+		IList<string> names =
+			store.ListFolders(data.StorePath, null!, false);
+
+		Assert.That(names, Does.Contain("Candidates"));
+	}
+
+	/// <summary>
+	/// Verifies a missing folder is reported and not created.
+	/// </summary>
+	[Test]
+	public void ListFoldersDoesNotCreateMissingFolder()
+	{
+		using DuplicateTestData data = new();
+		Outlook.MAPIFolder folder = data.OpenFolder();
+		Outlook.Folders children = folder.Folders;
+		OutlookStore store = OutlookStore.FromSession(data.Session);
+
+		try
+		{
+			Assert.Throws<COMException>(() => store.ListFolders(
+				data.StorePath, "Candidates/Missing", false));
+			Assert.That(children.Count, Is.Zero);
+		}
+		finally
+		{
+			DuplicateTestData.Release(children, folder);
+		}
+	}
+
+	/// <summary>
+	/// Verifies a missing PST is reported and not created.
+	/// </summary>
+	[Test]
+	public void ListFoldersDoesNotCreateMissingStore()
+	{
+		using DuplicateTestData data = new();
+		string path = Path.Combine(
+			Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pst");
+		OutlookStore store = OutlookStore.FromSession(data.Session);
+
+		Assert.Throws<InvalidOperationException>(() =>
+			store.ListFolders(path, "Candidates", false));
+		Assert.That(File.Exists(path), Is.False);
+	}
+}

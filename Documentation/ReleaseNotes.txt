@@ -1,9 +1,10 @@
 Unreleased
 
-Entry ID listing
-- Do not create a PST file or folder when list-ids or OutlookStore.GetIds is
-  given a path that does not exist. The command reports the failure and
-  returns a nonzero value; the library method now throws.
+Listing
+- Do not create a PST file or folder when list-folders or list-ids, or
+  OutlookStore.ListFolders or GetIds, is given a path that does not exist.
+  The commands report the failure and return a nonzero value; the library
+  methods now throw.
 
 Item deletion
 - Add delete to remove one item from a PST file, identified by --entry-id

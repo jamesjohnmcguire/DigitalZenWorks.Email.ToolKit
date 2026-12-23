@@ -277,18 +277,28 @@ internal static class Commands
 				folderPath = OutlookFolder.NormalizePath(folderPath);
 			}
 
-			IList<string> folderNames =
-				outlookStore.ListFolders(pstFilePath, folderPath, recurse);
-
-			IOrderedEnumerable<string> sortedFolderName =
-				folderNames.OrderBy(x => x);
-
-			foreach (string folderName in sortedFolderName)
+			try
 			{
-				Console.WriteLine(folderName);
-			}
+				IList<string> folderNames = outlookStore.ListFolders(
+					pstFilePath, folderPath, recurse);
 
-			result = 0;
+				IOrderedEnumerable<string> sortedFolderName =
+					folderNames.OrderBy(x => x);
+
+				foreach (string folderName in sortedFolderName)
+				{
+					Console.WriteLine(folderName);
+				}
+
+				result = 0;
+			}
+			catch (System.Exception exception) when
+				(exception is COMException ||
+				exception is InvalidOperationException)
+			{
+				Log.Error("Unable to list folders of " + pstFilePath +
+					" " + folderPath + ": " + exception.Message);
+			}
 		}
 
 		return result;

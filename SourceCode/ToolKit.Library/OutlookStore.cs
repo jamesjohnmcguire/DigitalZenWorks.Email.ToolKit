@@ -520,25 +520,24 @@ public class OutlookStore
 	/// <param name="recurse">Indicates whether to recurse into
 	/// sub-folders or not.</param>
 	/// <returns>The folders.</returns>
+	/// <exception cref="InvalidOperationException">The PST file could not be
+	/// opened.</exception>
+	/// <exception cref="COMException">The folder does not exist, or Outlook
+	/// failed.</exception>
+	/// <remarks>Neither the PST file nor the folder is created.</remarks>
 	public IList<string> ListFolders(
 		string pstFilePath, string folderPath, bool recurse)
 	{
 		IList<string> folderNames = [];
 
-		Store store = outlookSession.GetStore(pstFilePath);
+		MAPIFolder folder = OpenExistingFolder(pstFilePath, folderPath);
 
-		if (store != null)
+		if (folder != null)
 		{
-			MAPIFolder folder = OutlookFolder.CreateFolderPath(
-				store, folderPath);
+			folderNames = OutlookFolder.ListFolders(
+				folderNames, folderPath, folder, recurse);
 
-			if (folder != null)
-			{
-				folderNames = OutlookFolder.ListFolders(
-					folderNames, folderPath, folder, recurse);
-
-				Marshal.ReleaseComObject(folder);
-			}
+			Marshal.ReleaseComObject(folder);
 		}
 
 		return folderNames;
@@ -560,24 +559,7 @@ public class OutlookStore
 	{
 		IList<string> entryIds = [];
 
-		Store store = outlookSession.GetStore(pstFilePath, false);
-
-		if (store == null)
-		{
-			throw new InvalidOperationException(
-				"Unable to open PST file: " + pstFilePath);
-		}
-
-		MAPIFolder folder;
-
-		if (string.IsNullOrWhiteSpace(folderPath))
-		{
-			folder = store.GetRootFolder();
-		}
-		else
-		{
-			folder = OutlookFolder.GetExistingFolder(store, folderPath);
-		}
+		MAPIFolder folder = OpenExistingFolder(pstFilePath, folderPath);
 
 		if (folder != null)
 		{
@@ -1453,5 +1435,31 @@ public class OutlookStore
 			// Once all the items have been moved, remove the folder.
 			OutlookFolder.SafeDelete(sourceFolder);
 		}
+	}
+
+	// An empty folder path selects the root folder. Creates nothing.
+	private MAPIFolder OpenExistingFolder(
+		string pstFilePath, string folderPath)
+	{
+		Store store = outlookSession.GetStore(pstFilePath, false);
+
+		if (store == null)
+		{
+			throw new InvalidOperationException(
+				"Unable to open PST file: " + pstFilePath);
+		}
+
+		MAPIFolder folder;
+
+		if (string.IsNullOrWhiteSpace(folderPath))
+		{
+			folder = store.GetRootFolder();
+		}
+		else
+		{
+			folder = OutlookFolder.GetExistingFolder(store, folderPath);
+		}
+
+		return folder;
 	}
 }
