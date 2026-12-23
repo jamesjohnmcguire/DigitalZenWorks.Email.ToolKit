@@ -64,6 +64,7 @@ Det.exe \<command\> \<source-path\> \<destination-path\>
 | --------------------- | ------------------------------- | -------------- | -------------------------------------------------- |
 | add-pst               | Add given PST to the profile    |                | PST file path                                      |
 | dbx-to-pst            | Migrate dbx files to pst file   | -e, --encoding | dbx files path, PST file path                      |
+| delete                | Delete one item from a PST file | -i, --entry-id | PST file path                                      |
 | details               | Show details of given item      |                | PST file path, entry id                            |
 | eml-to-pst            | Migrate eml files to pst file   | -a, --adjust   | eml files path, PST file path                      |
 | export-eml            | Export Outlook mail to EML (experimental) | -t, --timeout | PST file path, folder path, output directory |
@@ -91,6 +92,14 @@ The command is optional if the command can be inferred from the source-path.  Fo
 If the source-path is a directory, the command will attempt to process the files in directory.  If the source-path is a file, it will process that file directly.
 Destination PST paths may omit `.pst`; creation appends the suffix
 (for example, `archive` creates `archive.pst`).
+
+###### Deleting an item
+
+`delete` removes the single item named by `--entry-id` (`-i`). `list-ids` shows entry IDs; use the part of each line before ` - `. Outlook moves the item to Deleted Items, where it can be recovered. Deleting an item already in Deleted Items removes it permanently. The PST file stays attached to the Outlook profile.
+
+```shell
+Det.exe delete archive.pst --entry-id <entry-id>
+```
 
 ###### Outlook connection timeout
 

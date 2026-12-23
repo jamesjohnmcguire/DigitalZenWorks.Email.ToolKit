@@ -1,5 +1,11 @@
 Unreleased
 
+Item deletion
+- Add delete to remove one item from a PST file, identified by --entry-id
+  (-i). Outlook moves it to Deleted Items; an item already there is removed
+  permanently. An ID belonging to another store is refused. Library callers
+  can use OutlookStore.DeleteItem.
+
 Experimental EML export
 - Add export-eml with separate PST, folder, and output-directory arguments,
   plus the existing --timeout / -t option.
