@@ -33,7 +33,7 @@ Reproduced by running the code, or observed on real data.
 - [ ] Sort headers independently of the current culture.
 - [ ] Hash items that have no actions instead of skipping them.
 - [ ] Report all folders from `list-total-duplicates`, not only the last one scanned.
-- [ ] Keep read-only commands from creating folders or PST files.
+- [ ] Keep commands from creating a PST file when its path is mistyped. `details`, `export-eml`, `list-top-senders`, and `list-total-duplicates` only read, yet create it; so may the source path of `merge-folders`, `merge-stores`, `move-folder`, `remove-duplicates`, and `remove-empty-folders`. Creation stays valid for `add-pst` and migration or merge destinations. `list-folders`, `list-ids`, and `delete` no longer create it.
 - [ ] Correct the removed-duplicate count, which includes refused deletions, and all-store merge totals, which accumulate.
 - [ ] Correct the boolean labels and enum values in `details` output.
 
