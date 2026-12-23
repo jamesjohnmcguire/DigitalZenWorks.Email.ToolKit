@@ -43,6 +43,8 @@ Duplicate comparison
 - Prevent false duplicate matches and deletion when distinct combinations
   of contact or appointment string properties join to the same text, such
   as the same number stored as a mobile or a pager number.
+- Distinguish contacts that differ in IsMarkedAsTask and Journal, which
+  previously shared one bit in the hash.
 - Contact and appointment hash values change. Recalculate previously
   stored hashes before comparing them with hashes from this version.
 

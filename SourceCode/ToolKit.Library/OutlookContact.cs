@@ -171,7 +171,7 @@ public class OutlookContact
 		boolHolder = BitBytes.SetBit(boolHolder, 4, rawValue);
 
 		rawValue = contactItem.Journal;
-		boolHolder = BitBytes.SetBit(boolHolder, 4, rawValue);
+		boolHolder = BitBytes.SetBit(boolHolder, 9, rawValue);
 
 		rawValue = contactItem.NoAging;
 		boolHolder = BitBytes.SetBit(boolHolder, 5, rawValue);
