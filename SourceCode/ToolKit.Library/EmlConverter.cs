@@ -84,14 +84,19 @@ internal static class EmlConverter
 		// MsgKit decodes stored HTML as UTF-8, whatever its code page.
 		string? storedHtml = MsgHtmlReader.ReadNonUtf8Html(msgFile);
 
-		if (storedHtml == null && string.IsNullOrEmpty(outlookHtml) == true)
+		// MsgKit also drops files with content IDs when no HTML is stored.
+		MsgContentIds contentIds = new();
+		using MemoryStream input = contentIds.CreateConversionCopy(msgFile);
+
+		if (storedHtml == null && string.IsNullOrEmpty(outlookHtml) == true &&
+			contentIds.HasRemovedIds == false)
 		{
-			Converter.ConvertMsgToEml(msgFile, emlFile);
+			Converter.ConvertMsgToEml(input, emlFile);
 		}
 		else
 		{
 			using MemoryStream converted = new();
-			Converter.ConvertMsgToEml(msgFile, converted);
+			Converter.ConvertMsgToEml(input, converted);
 			converted.Position = 0;
 
 			using MimeMessage message = MimeMessage.Load(converted);
@@ -112,6 +117,12 @@ internal static class EmlConverter
 					AddHtmlBody(message, html!);
 					changed = true;
 				}
+			}
+
+			if (contentIds.HasRemovedIds == true)
+			{
+				contentIds.Restore(message);
+				changed = true;
 			}
 
 			if (changed == true)

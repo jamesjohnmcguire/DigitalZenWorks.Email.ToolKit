@@ -193,6 +193,10 @@ The archived EML is never rewritten. Messages without notifications are passed t
 
 This preserves notification information as readable attachment data. It does not create a native Outlook read-receipt object or restore unknown HTML relationships. MIME inspection adds a parse to conversion; the inspected message is disposed before MsgKit parses the selected input.
 
+### Files with content IDs on export
+
+`ConvertMsgToEml` drops every file that has a content ID when the MSG stores no HTML, which is the usual case for items Outlook holds as RTF. Files without a content ID are retained. Following the same approach as for read receipts, `MsgContentIds` removes the IDs from a conversion copy of the MSG, then restores them in the converted message and groups files the HTML refers to with it in `multipart/related`. Text files are matched with line endings ignored, because the conversion rewrites them. A file that cannot be matched fails the export of that message. The source MSG is not changed.
+
 ### Regression scope and upstream follow-up
 
 Permanent production-adapter tests cover the synthetic cases above, including notification fields, existing metadata, and source preservation. Real Outlook import/rendering and historical samples still need separate verification. No production build references the fork.

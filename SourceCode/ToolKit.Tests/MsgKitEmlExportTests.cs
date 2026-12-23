@@ -10,6 +10,7 @@ namespace DigitalZenWorks.Email.ToolKit.Tests;
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using MimeKit;
 using NUnit.Framework;
@@ -101,6 +102,53 @@ internal sealed class MsgKitEmlExportTests
 				Does.Contain(listing).And.Contain(link),
 				"HTML listing and link");
 		}
+	}
+
+	/// <summary>
+	/// Verifies a file with a content ID survives when Outlook stores the
+	/// body only as RTF.
+	/// </summary>
+	[Test]
+	public void ConvertOutlookMsgKeepsInlineFile()
+	{
+		const string contentId = "pic@example.com";
+
+		using DuplicateTestData data = new();
+		string directory = Path.GetDirectoryName(data.StorePath)!;
+		string filePath = Path.Combine(directory, "pic.png");
+		string msgPath = Path.Combine(directory, "inline.msg");
+		File.WriteAllBytes(filePath, [137, 80, 78, 71, 13, 10, 26, 10]);
+		Outlook.MailItem item = data.CreateMail();
+		string htmlBody;
+
+		try
+		{
+			Outlook.Attachments attachments = item.Attachments;
+			Outlook.Attachment attachment = attachments.Add(filePath);
+			Outlook.PropertyAccessor accessor = attachment.PropertyAccessor;
+			accessor.SetProperty(
+				"http://schemas.microsoft.com/mapi/proptag/0x3712001F",
+				contentId);
+			DuplicateTestData.Release(accessor, attachment, attachments);
+			item.HTMLBody = "<p><img src=\"cid:" + contentId + "\"></p>";
+			item.Save();
+			item.SaveAs(msgPath, Outlook.OlSaveAsType.olMSGUnicode);
+			htmlBody = item.HTMLBody;
+		}
+		finally
+		{
+			DuplicateTestData.Release(item);
+		}
+
+		using FileStream input = File.OpenRead(msgPath);
+		using MemoryStream output = new();
+		EmlConverter.ConvertMsgToEml(input, output, htmlBody);
+		output.Position = 0;
+		using MimeMessage exported = MimeMessage.Load(output);
+
+		Assert.That(
+			exported.BodyParts.OfType<MimePart>().Select(part => part.ContentId),
+			Does.Contain(contentId));
 	}
 
 	/// <summary>
