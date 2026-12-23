@@ -351,6 +351,9 @@ The dispatcher also supports appointment and contact wrappers, which have
 their own selected properties. Appointments include a separate recipient
 buffer; contacts and mail do not. As with mail, each contact and
 appointment string property is prefixed with its length before hashing.
+A recurring appointment also includes its pattern: type, interval, days,
+month, instance, first and last dates, number of events, start time and
+duration. Changes to single occurrences are not compared.
 Their complete field-level inventories
 and mappings remain follow-up work, not implied by the mail table above.
 

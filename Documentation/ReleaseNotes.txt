@@ -45,6 +45,8 @@ Duplicate comparison
   as the same number stored as a mobile or a pager number.
 - Distinguish contacts that differ in IsMarkedAsTask and Journal, which
   previously shared one bit in the hash.
+- Include the recurrence pattern in appointment hashes. Previously, for
+  example, weekly and monthly series with the same start could match.
 - Contact and appointment hash values change. Recalculate previously
   stored hashes before comparing them with hashes from this version.
 

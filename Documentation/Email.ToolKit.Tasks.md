@@ -20,7 +20,7 @@ Reproduced by running the code, or observed on real data.
 
 ### Data loss and safety
 
-- [ ] **Important:** Include recurrence in appointment hashes. Weekly and monthly series with the same start match.
+- [ ] Compare changes to single occurrences of a recurring appointment. Series that differ only in a moved, edited or deleted occurrence still match.
 - [ ] Stop folder-name patterns from merging distinct folders, such as `Invoices Dec` and `Invoices Feb`. The intended rules need to be decided first.
 - [ ] Do not build attachment temporary paths from the sender's file name. Give each a unique path and delete it afterwards.
 - [ ] Do not give all unsupported item types the same hash.
