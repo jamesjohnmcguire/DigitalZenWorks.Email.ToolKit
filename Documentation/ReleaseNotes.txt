@@ -1,4 +1,8 @@
-Unreleased
+Release 1.14.2
+
+Target frameworks
+- Add a net11.0-windows target to the library. The application now targets
+  .NET 11.
 
 Outlook store paths
 - Match PST paths through symbolic links and directory junctions, including
@@ -50,9 +54,18 @@ Duplicate comparison
 - Contact and appointment hash values change. Recalculate previously
   stored hashes before comparing them with hashes from this version.
 
+Command line
+- Reject invalid --timeout (-t) values before running any command.
+- Accept a value for the list-top-senders --count (-c) option, and reject
+  values that are not positive integers.
+
 Dependency compatibility
 - Update CommandLine.Commands to 1.6.0 for Release builds of the
   application, which now require its command validator support.
+- Update System.Security.Cryptography.Pkcs to 11.0.1. Version 11.0.0 has a
+  high severity advisory (CVE-2026-128145). The .NET Framework target does
+  not reference this package.
+- Update the application's Serilog packages.
 
 Release 1.14.1
 
