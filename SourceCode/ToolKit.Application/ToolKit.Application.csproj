@@ -4,12 +4,12 @@
 		<AssemblyName>Det</AssemblyName>
 		<AssemblyVersion>1.0.0.0</AssemblyVersion>
 		<DebugType>embedded</DebugType>
-		<FileVersion>1.14.1.0</FileVersion>
+		<FileVersion>1.14.2.0</FileVersion>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<NeutralLanguage>en-US</NeutralLanguage>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net11.0-windows</TargetFramework>
-		<Version>1.14.1</Version>
+		<Version>1.14.2</Version>
 	</PropertyGroup>
 
 	<ItemGroup>
