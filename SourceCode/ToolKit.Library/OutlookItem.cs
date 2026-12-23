@@ -79,91 +79,7 @@ public class OutlookItem : IContentItem
 	/// <param name="mapiItem">The Outlook item.</param>
 	public static void Delete(object mapiItem)
 	{
-		try
-		{
-			switch (mapiItem)
-			{
-				case AppointmentItem appointmentItem:
-					appointmentItem.Delete();
-					Marshal.ReleaseComObject(appointmentItem);
-					break;
-				case ContactItem contactItem:
-					contactItem.Delete();
-					Marshal.ReleaseComObject(contactItem);
-					break;
-				case DistListItem distListItem:
-					distListItem.Delete();
-					Marshal.ReleaseComObject(distListItem);
-					break;
-				case DocumentItem documentItem:
-					documentItem.Delete();
-					Marshal.ReleaseComObject(documentItem);
-					break;
-				case JournalItem journalItem:
-					journalItem.Delete();
-					Marshal.ReleaseComObject(journalItem);
-					break;
-				case MailItem mailItem:
-					mailItem.Delete();
-					Marshal.ReleaseComObject(mailItem);
-					break;
-				case MeetingItem meetingItem:
-					meetingItem.Delete();
-					Marshal.ReleaseComObject(meetingItem);
-					break;
-				case NoteItem noteItem:
-					noteItem.Delete();
-					Marshal.ReleaseComObject(noteItem);
-					break;
-				case PostItem postItem:
-					postItem.Delete();
-					Marshal.ReleaseComObject(postItem);
-					break;
-				case RemoteItem remoteItem:
-					remoteItem.Delete();
-					Marshal.ReleaseComObject(remoteItem);
-					break;
-				case ReportItem reportItem:
-					reportItem.Delete();
-					Marshal.ReleaseComObject(reportItem);
-					break;
-				case TaskItem taskItem:
-					taskItem.Delete();
-					Marshal.ReleaseComObject(taskItem);
-					break;
-				case TaskRequestAcceptItem taskRequestAcceptItem:
-					taskRequestAcceptItem.Delete();
-					Marshal.ReleaseComObject(taskRequestAcceptItem);
-					break;
-				case TaskRequestDeclineItem taskRequestDeclineItem:
-					taskRequestDeclineItem.Delete();
-					Marshal.ReleaseComObject(taskRequestDeclineItem);
-					break;
-				case TaskRequestItem taskRequestItem:
-					taskRequestItem.Delete();
-					Marshal.ReleaseComObject(taskRequestItem);
-					break;
-				case TaskRequestUpdateItem taskRequestUpdateItem:
-					taskRequestUpdateItem.Delete();
-					Marshal.ReleaseComObject(taskRequestUpdateItem);
-					break;
-				default:
-					string message = "Folder item of unknown type";
-					if (mapiItem != null)
-					{
-						message += ": " + mapiItem.ToString();
-					}
-
-					Log.Warn(message);
-					break;
-			}
-
-			Marshal.ReleaseComObject(mapiItem);
-		}
-		catch (COMException exception)
-		{
-			Log.Error(exception.ToString());
-		}
+		TryDelete(mapiItem);
 	}
 
 	/// <summary>
@@ -1193,6 +1109,106 @@ public class OutlookItem : IContentItem
 		string text = builder.ToString();
 
 		return text;
+	}
+
+	/// <summary>
+	/// Deletes the given item and reports the outcome.
+	/// </summary>
+	/// <param name="mapiItem">The Outlook item.</param>
+	/// <returns>True if Outlook accepted the deletion.</returns>
+	internal static bool TryDelete(object mapiItem)
+	{
+		bool deleted = true;
+
+		try
+		{
+			switch (mapiItem)
+			{
+				case AppointmentItem appointmentItem:
+					appointmentItem.Delete();
+					Marshal.ReleaseComObject(appointmentItem);
+					break;
+				case ContactItem contactItem:
+					contactItem.Delete();
+					Marshal.ReleaseComObject(contactItem);
+					break;
+				case DistListItem distListItem:
+					distListItem.Delete();
+					Marshal.ReleaseComObject(distListItem);
+					break;
+				case DocumentItem documentItem:
+					documentItem.Delete();
+					Marshal.ReleaseComObject(documentItem);
+					break;
+				case JournalItem journalItem:
+					journalItem.Delete();
+					Marshal.ReleaseComObject(journalItem);
+					break;
+				case MailItem mailItem:
+					mailItem.Delete();
+					Marshal.ReleaseComObject(mailItem);
+					break;
+				case MeetingItem meetingItem:
+					meetingItem.Delete();
+					Marshal.ReleaseComObject(meetingItem);
+					break;
+				case NoteItem noteItem:
+					noteItem.Delete();
+					Marshal.ReleaseComObject(noteItem);
+					break;
+				case PostItem postItem:
+					postItem.Delete();
+					Marshal.ReleaseComObject(postItem);
+					break;
+				case RemoteItem remoteItem:
+					remoteItem.Delete();
+					Marshal.ReleaseComObject(remoteItem);
+					break;
+				case ReportItem reportItem:
+					reportItem.Delete();
+					Marshal.ReleaseComObject(reportItem);
+					break;
+				case TaskItem taskItem:
+					taskItem.Delete();
+					Marshal.ReleaseComObject(taskItem);
+					break;
+				case TaskRequestAcceptItem taskRequestAcceptItem:
+					taskRequestAcceptItem.Delete();
+					Marshal.ReleaseComObject(taskRequestAcceptItem);
+					break;
+				case TaskRequestDeclineItem taskRequestDeclineItem:
+					taskRequestDeclineItem.Delete();
+					Marshal.ReleaseComObject(taskRequestDeclineItem);
+					break;
+				case TaskRequestItem taskRequestItem:
+					taskRequestItem.Delete();
+					Marshal.ReleaseComObject(taskRequestItem);
+					break;
+				case TaskRequestUpdateItem taskRequestUpdateItem:
+					taskRequestUpdateItem.Delete();
+					Marshal.ReleaseComObject(taskRequestUpdateItem);
+					break;
+				default:
+					string message = "Folder item of unknown type";
+					if (mapiItem != null)
+					{
+						message += ": " + mapiItem.ToString();
+					}
+
+					Log.Warn(message);
+					deleted = false;
+					break;
+			}
+
+			Marshal.ReleaseComObject(mapiItem);
+		}
+		catch (COMException exception)
+		{
+			Log.Error(exception.ToString());
+			deleted = false;
+		}
+
+		return deleted;
 	}
 
 	private static bool DoubleCheckDuplicate(

@@ -406,6 +406,46 @@ public class OutlookStore
 	}
 
 	/// <summary>
+	/// Deletes one item, identified by its entry id, from a PST store.
+	/// </summary>
+	/// <param name="pstFilePath">The existing PST file path.</param>
+	/// <param name="entryId">The entry id of the item.</param>
+	/// <returns>True if Outlook accepted the deletion.</returns>
+	/// <remarks>Outlook moves the item to Deleted Items. An item already in
+	/// Deleted Items is removed permanently.</remarks>
+	public bool DeleteItem(string pstFilePath, string entryId)
+	{
+		bool result = false;
+		Store store = outlookSession.GetStore(pstFilePath, false);
+
+		if (store != null)
+		{
+			object item = null;
+
+			try
+			{
+				item = outlookSession.GetItemFromIdInternal(
+					entryId, store.StoreID);
+			}
+			catch (COMException exception)
+			{
+				Log.Error(exception.ToString());
+			}
+
+			if (item == null)
+			{
+				Log.Error("Item not found: " + entryId);
+			}
+			else
+			{
+				result = OutlookItem.TryDelete(item);
+			}
+		}
+
+		return result;
+	}
+
+	/// <summary>
 	/// Exports mail in one Outlook folder to entry-ID-named EML files.
 	/// </summary>
 	/// <param name="pstFilePath">The existing PST file path.</param>

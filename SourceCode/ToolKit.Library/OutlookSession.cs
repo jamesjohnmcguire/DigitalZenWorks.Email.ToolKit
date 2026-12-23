@@ -266,6 +266,24 @@ public class OutlookSession : IOutlookSession
 		return mapiFolder;
 	}
 
+	/// <summary>
+	/// Gets an item from its entry id and store id.
+	/// </summary>
+	/// <param name="entryId">The entry id of the item.</param>
+	/// <param name="storeId">The store id of the item.</param>
+	/// <returns>The item if found; otherwise, null.</returns>
+	internal object? GetItemFromIdInternal(string entryId, string storeId)
+	{
+		object? item = null;
+
+		if (session != null)
+		{
+			item = session.GetItemFromID(entryId, storeId);
+		}
+
+		return item;
+	}
+
 	private static Store? CheckStore(
 		Stores stores, string storePath, int index)
 	{
