@@ -550,24 +550,40 @@ public class OutlookStore
 	/// <param name="pstFilePath">The PST file to check.</param>
 	/// <param name="folderPath">The folder path to check.</param>
 	/// <returns>The list of entry IDs.</returns>
+	/// <exception cref="InvalidOperationException">The PST file could not be
+	/// opened.</exception>
+	/// <exception cref="COMException">The folder does not exist, or Outlook
+	/// failed.</exception>
+	/// <remarks>Neither the PST file nor the folder is created.</remarks>
 	public IList<string> GetIds(
 		string pstFilePath, string folderPath)
 	{
 		IList<string> entryIds = [];
 
-		Store store = outlookSession.GetStore(pstFilePath);
+		Store store = outlookSession.GetStore(pstFilePath, false);
 
-		if (store != null)
+		if (store == null)
 		{
-			MAPIFolder folder = OutlookFolder.CreateFolderPath(
-				store, folderPath);
+			throw new InvalidOperationException(
+				"Unable to open PST file: " + pstFilePath);
+		}
 
-			if (folder != null)
-			{
-				entryIds = OutlookFolder.GetEntryIds(folder);
+		MAPIFolder folder;
 
-				Marshal.ReleaseComObject(folder);
-			}
+		if (string.IsNullOrWhiteSpace(folderPath))
+		{
+			folder = store.GetRootFolder();
+		}
+		else
+		{
+			folder = OutlookFolder.GetExistingFolder(store, folderPath);
+		}
+
+		if (folder != null)
+		{
+			entryIds = OutlookFolder.GetEntryIds(folder);
+
+			Marshal.ReleaseComObject(folder);
 		}
 
 		return entryIds;

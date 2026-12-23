@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using DigitalZenWorks.CommandLine.Commands;
@@ -320,15 +321,25 @@ internal static class Commands
 				folderPath = OutlookFolder.NormalizePath(folderPath);
 			}
 
-			IList<string> entryIds =
-				outlookStore.GetIds(pstFilePath, folderPath);
-
-			foreach (string entryId in entryIds)
+			try
 			{
-				Console.WriteLine(entryId);
-			}
+				IList<string> entryIds =
+					outlookStore.GetIds(pstFilePath, folderPath);
 
-			result = 0;
+				foreach (string entryId in entryIds)
+				{
+					Console.WriteLine(entryId);
+				}
+
+				result = 0;
+			}
+			catch (System.Exception exception) when
+				(exception is COMException ||
+				exception is InvalidOperationException)
+			{
+				Log.Error("Unable to list entry IDs of " + pstFilePath +
+					" " + folderPath + ": " + exception.Message);
+			}
 		}
 
 		return result;

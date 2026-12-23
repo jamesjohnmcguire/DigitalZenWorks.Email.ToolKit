@@ -1,5 +1,10 @@
 Unreleased
 
+Entry ID listing
+- Do not create a PST file or folder when list-ids or OutlookStore.GetIds is
+  given a path that does not exist. The command reports the failure and
+  returns a nonzero value; the library method now throws.
+
 Item deletion
 - Add delete to remove one item from a PST file, identified by --entry-id
   (-i). Outlook moves it to Deleted Items; an item already there is removed
