@@ -323,7 +323,8 @@ public class OutlookAppointment
 
 	private string GetStringProperties(
 		bool strict = false,
-		bool ignoreConversation = true)
+		bool ignoreConversation = true,
+		bool preserveBoundaries = false)
 	{
 		string billingInformation = null;
 
@@ -367,26 +368,29 @@ public class OutlookAppointment
 		string resources = appointmentItem.Resources;
 		string subject = appointmentItem.Subject;
 
-		StringBuilder builder = new();
-		builder.Append(billingInformation);
-		builder.Append(body);
-		builder.Append(categories);
-		builder.Append(companies);
-		builder.Append(conversationID);
-		builder.Append(conversationTopic);
-		builder.Append(globalAppointmentID);
-		builder.Append(location);
-		builder.Append(meetingWorkspaceURL);
-		builder.Append(messageClass);
-		builder.Append(mileage);
-		builder.Append(optionalAttendees);
-		builder.Append(organizer);
-		builder.Append(reminderSoundFile);
-		builder.Append(requiredAttendees);
-		builder.Append(resources);
-		builder.Append(subject);
+		string[] properties =
+		[
+			billingInformation,
+			body,
+			categories,
+			companies,
+			conversationID,
+			conversationTopic,
+			globalAppointmentID,
+			location,
+			meetingWorkspaceURL,
+			messageClass,
+			mileage,
+			optionalAttendees,
+			organizer,
+			reminderSoundFile,
+			requiredAttendees,
+			resources,
+			subject,
+		];
 
-		string stringProperties = builder.ToString();
+		string stringProperties = OutlookItem.JoinStringProperties(
+			properties, preserveBoundaries);
 
 		return stringProperties;
 	}
@@ -395,7 +399,8 @@ public class OutlookAppointment
 		bool strict = false,
 		bool ignoreConversation = true)
 	{
-		string buffer = GetStringProperties(strict, ignoreConversation);
+		string buffer = GetStringProperties(
+			strict, ignoreConversation, preserveBoundaries: true);
 
 		Encoding encoding = Encoding.UTF8;
 		byte[] data = encoding.GetBytes(buffer);

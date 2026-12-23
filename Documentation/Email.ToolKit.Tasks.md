@@ -20,7 +20,6 @@ Reproduced by running the code, or observed on real data.
 
 ### Data loss and safety
 
-- [ ] **Important:** Keep appointment string fields separate in hashes. Text from neighboring fields can run together, so distinct items match and one is deleted.
 - [ ] **Important:** Give contact `IsMarkedAsTask` and `Journal` separate hash bits.
 - [ ] **Important:** Include recurrence in appointment hashes. Weekly and monthly series with the same start match.
 - [ ] Stop folder-name patterns from merging distinct folders, such as `Invoices Dec` and `Invoices Feb`. The intended rules need to be decided first.
