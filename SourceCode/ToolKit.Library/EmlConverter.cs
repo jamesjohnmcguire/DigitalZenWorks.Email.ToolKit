@@ -37,6 +37,7 @@ internal static class EmlConverter
 			emlFileName, FileMode.Open, FileAccess.Read);
 		using FileStream output = new(
 			msgFileName, FileMode.CreateNew, FileAccess.Write);
+
 		ConvertEmlToMsg(input, output);
 	}
 
@@ -151,7 +152,8 @@ internal static class EmlConverter
 			{
 				// Keep attachments in the outer MIME container.
 				if (mixed.Count > 0 && mixed[0] is TextPart mixedText &&
-					mixedText.IsPlain == true && mixedText.IsAttachment == false)
+					mixedText.IsPlain == true &&
+					mixedText.IsAttachment == false)
 				{
 					mixed[0] = new MultipartAlternative { mixedText, htmlPart };
 				}
@@ -198,17 +200,19 @@ internal static class EmlConverter
 	/// </returns>
 	private static byte[]? CreateConversionCopy(Stream emlFile)
 	{
+		byte[]? data = null;
+
 		using MimeMessage message = MimeMessage.Load(emlFile);
 		bool normalized = NormalizeReadReceipts(message);
 
-		if (normalized == false)
+		if (normalized != false)
 		{
-			return null;
+			using MemoryStream copy = new();
+			message.WriteTo(copy);
+
+			data = copy.ToArray();
 		}
 
-		using MemoryStream copy = new();
-		message.WriteTo(copy);
-		byte[] data = copy.ToArray();
 		return data;
 	}
 
@@ -224,6 +228,7 @@ internal static class EmlConverter
 	{
 		using MemoryStream serialized = new();
 		notification.WriteTo(FormatOptions.Default, serialized, true);
+
 		byte[] fields = serialized.ToArray();
 		string? fileName = notification.FileName;
 
@@ -240,8 +245,10 @@ internal static class EmlConverter
 		attachment.ContentLocation = notification.ContentLocation;
 		attachment.ContentDescription = notification.ContentDescription;
 		attachment.ContentTransferEncoding = ContentEncoding.Base64;
+
 		MemoryStream content = new(fields, false);
 		attachment.Content = new MimeContent(content);
+
 		return attachment;
 	}
 
@@ -263,15 +270,24 @@ internal static class EmlConverter
 
 					// An attached message is stored as a nested storage with
 					// its own properties, unlike an OLE object.
-					if (attachment.TryOpenStorage(
-						ObjectStorageName, out Storage? content) == true &&
-						content.TryOpenStream(
-							PropertiesStreamName, out CfbStream? properties) ==
-							true)
+					bool tryOpenStorage = attachment.TryOpenStorage(
+						ObjectStorageName, out Storage? content);
+
+					if (content != null)
 					{
-						properties.Dispose();
-						found = true;
-						break;
+						bool tryOpenStream = content.TryOpenStream(
+							PropertiesStreamName, out CfbStream? properties);
+
+						if (properties != null)
+						{
+							properties.Dispose();
+						}
+
+						if (tryOpenStorage == true && tryOpenStream == true)
+						{
+							found = true;
+							break;
+						}
 					}
 				}
 			}
@@ -280,21 +296,6 @@ internal static class EmlConverter
 		msgFile.Position = position;
 
 		return found;
-	}
-
-	private static bool ReplaceHtmlBody(MimeMessage message, string html)
-	{
-		TextPart? htmlPart = message.BodyParts.OfType<TextPart>().
-			FirstOrDefault(part =>
-				part.IsHtml == true && part.IsAttachment == false);
-
-		if (htmlPart != null)
-		{
-			htmlPart.SetText(Encoding.UTF8, html);
-			htmlPart.ContentTransferEncoding = ContentEncoding.QuotedPrintable;
-		}
-
-		return htmlPart != null;
 	}
 
 	/// <summary>
@@ -338,6 +339,7 @@ internal static class EmlConverter
 			if (part is MessageDispositionNotification notification)
 			{
 				MimePart attachment = CreateReadReceiptAttachment(notification);
+
 				multipart[index] = attachment;
 				notification.Dispose();
 				normalized = true;
@@ -354,5 +356,20 @@ internal static class EmlConverter
 		}
 
 		return normalized;
+	}
+
+	private static bool ReplaceHtmlBody(MimeMessage message, string html)
+	{
+		TextPart? htmlPart = message.BodyParts.OfType<TextPart>().
+			FirstOrDefault(part =>
+				part.IsHtml == true && part.IsAttachment == false);
+
+		if (htmlPart != null)
+		{
+			htmlPart.SetText(Encoding.UTF8, html);
+			htmlPart.ContentTransferEncoding = ContentEncoding.QuotedPrintable;
+		}
+
+		return htmlPart != null;
 	}
 }
