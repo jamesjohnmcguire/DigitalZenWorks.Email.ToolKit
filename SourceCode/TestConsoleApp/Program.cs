@@ -18,9 +18,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using Azure.Identity;
 using DigitalZenWorks.Email.DbxOutlookExpress;
 using DigitalZenWorks.Email.ToolKit;
 using global::Common.Logging;
+using Microsoft.Graph;
 using Microsoft.Office.Interop.Outlook;
 using MsgKit;
 using Serilog;
@@ -56,6 +58,7 @@ internal static class Program
 
 		Log.Info("Test console app");
 
+		TestGraph();
 		TestRegex();
 
 		OutlookAccount outlookAccount = OutlookAccount.Instance;
@@ -241,6 +244,26 @@ internal static class Program
 		Marshal.ReleaseComObject(mailItem2);
 		Marshal.ReleaseComObject(mainFolder);
 		Marshal.ReleaseComObject(rootFolder);
+	}
+
+	private static async void TestGraph()
+	{
+		string? clientId = Environment.GetEnvironmentVariable("GraphClientId");
+
+		InteractiveBrowserCredentialOptions credentials = new();
+		credentials.ClientId = clientId;
+		credentials.TenantId = "consumers";
+		credentials.RedirectUri = new Uri("http://localhost");
+
+		InteractiveBrowserCredential credential = new(credentials);
+
+		string[] permissions = new[] { "Mail.ReadWrite" };
+
+		using GraphServiceClient graph = new(credential, permissions);
+
+		Microsoft.Graph.Models.MessageCollectionResponse? messages =
+			await graph.Me.Messages.GetAsync(r => r.QueryParameters.Top = 5).
+			ConfigureAwait(false);
 	}
 
 	private static void TestListMessagesFile(
