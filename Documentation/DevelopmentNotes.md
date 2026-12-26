@@ -25,6 +25,8 @@ Please match the current coding style.  Most notably:
 3. Attempt to declare variable and method names in a self-documenting manner
 4. Add unit tests
 
+Give parser and lookup results descriptive names before branching. Prefer explicit success and null checks where both affect the decision, one return statement per method, and separate statements for sequential transformations. Put each argument on its own line when a call wraps. Use blank lines to distinguish setup, branching, and cleanup, and make stream ownership visible at the point of cleanup.
+
 ## Local builds
 
 `DevelopmentTools\build.cmd` rebuilds Debug. For cleanup, run `DevelopmentTools\clean.cmd`. The `release` and `publish` options distribute artifacts; see [Preparing a release](#preparing-a-release).
