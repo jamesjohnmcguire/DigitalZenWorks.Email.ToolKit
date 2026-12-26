@@ -11,7 +11,6 @@ namespace DigitalZenWorks.Email.ToolKit.Tests;
 
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading;
 using DigitalZenWorks.CommandLine.Commands;
 using DigitalZenWorks.Email.ToolKit.Application;
@@ -59,6 +58,55 @@ internal sealed class ExportEmlIntegrationTests
 	}
 
 	/// <summary>
+	/// Verifies a missing folder fails without creating either folder.
+	/// </summary>
+	[Test]
+	public void ExportDoesNotCreateMissingFolder()
+	{
+		using DuplicateTestData data = new();
+		Outlook.MAPIFolder folder = data.OpenFolder();
+		Outlook.Folders children = folder.Folders;
+		try
+		{
+			int originalCount = children.Count;
+			string output = Path.Combine(directory.FullName, "output");
+			string[] parameters =
+				[data.StorePath, "Candidates/Missing", output];
+			Command command = new("export-eml", [], parameters);
+			OutlookService service = CreateConnectedService(data);
+
+			int result = Commands.ExportEml(service, command);
+
+			Assert.That(result, Is.EqualTo(-1));
+			Assert.That(children.Count, Is.EqualTo(originalCount));
+			Assert.That(Directory.Exists(output), Is.False);
+			Assert.That(service.IsConnected, Is.True);
+		}
+		finally
+		{
+			DuplicateTestData.Release(children, folder);
+		}
+	}
+
+	/// <summary>
+	/// Verifies an existing empty folder completes successfully.
+	/// </summary>
+	[Test]
+	public void ExportEmptyFolderSucceeds()
+	{
+		using DuplicateTestData data = new();
+		string output = Path.Combine(directory.FullName, "output");
+		string[] parameters = [data.StorePath, "Candidates", output];
+		Command command = new("export-eml", [], parameters);
+		OutlookService service = CreateConnectedService(data);
+
+		int result = Commands.ExportEml(service, command);
+
+		Assert.That(result, Is.Zero);
+		Assert.That(Directory.GetFiles(output), Is.Empty);
+	}
+
+	/// <summary>
 	/// Verifies a message with an attached message is reported as a failure
 	/// while other messages are still exported.
 	/// </summary>
@@ -86,36 +134,6 @@ internal sealed class ExportEmlIntegrationTests
 			Directory.GetFiles(output),
 			Is.EqualTo(new[] { Path.Combine(output, innerId + ".eml") }));
 		Assert.That(data.GetItemIds(), Has.Count.EqualTo(2));
-	}
-
-	/// <summary>
-	/// Verifies a missing folder throws without creating source folders.
-	/// </summary>
-	[Test]
-	public void ExportDoesNotCreateMissingFolder()
-	{
-		using DuplicateTestData data = new();
-		Outlook.MAPIFolder folder = data.OpenFolder();
-		Outlook.Folders children = folder.Folders;
-		try
-		{
-			int originalCount = children.Count;
-			string output = Path.Combine(directory.FullName, "output");
-			string[] parameters =
-				[data.StorePath, "Candidates/Missing", output];
-			Command command = new("export-eml", [], parameters);
-			OutlookService service = CreateConnectedService(data);
-
-			Assert.Throws<COMException>(() =>
-				Commands.ExportEml(service, command));
-			Assert.That(children.Count, Is.EqualTo(originalCount));
-			Assert.That(Directory.Exists(output), Is.False);
-			Assert.That(service.IsConnected, Is.True);
-		}
-		finally
-		{
-			DuplicateTestData.Release(children, folder);
-		}
 	}
 
 	/// <summary>

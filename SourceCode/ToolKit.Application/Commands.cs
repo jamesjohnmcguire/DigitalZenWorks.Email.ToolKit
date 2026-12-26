@@ -235,12 +235,21 @@ internal static class Commands
 				IOutlookSession session = outlook.Session;
 				OutlookStore store = OutlookStore.FromSession(session);
 
-				bool success = store.ExportEml(
-					storePath, folderPath, outputDirectory);
-
-				if (success == true)
+				try
 				{
-					result = 0;
+					bool success = store.ExportEml(
+						storePath, folderPath, outputDirectory);
+
+					if (success == true)
+					{
+						result = 0;
+					}
+				}
+				catch (COMException exception)
+				{
+					Log.Error("Unable to export EML from folder '" +
+						folderPath + "' in PST '" + storePath + "': " +
+						exception.Message);
 				}
 			}
 		}
