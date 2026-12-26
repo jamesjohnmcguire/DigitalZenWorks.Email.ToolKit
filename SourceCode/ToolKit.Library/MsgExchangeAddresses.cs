@@ -11,7 +11,6 @@ namespace DigitalZenWorks.Email.ToolKit;
 using System;
 using System.IO;
 using System.Text;
-using MimeKit;
 using OpenMcdf;
 
 /// <summary>
@@ -71,32 +70,6 @@ internal static class MsgExchangeAddresses
 		}
 	}
 
-	private static bool IsExchangeAddress(string addressType, string address)
-	{
-		bool isExchangeAddress = addressType.Equals(
-			"EX", StringComparison.OrdinalIgnoreCase) ||
-			address.StartsWith("/O=", StringComparison.OrdinalIgnoreCase) ||
-			address.StartsWith("EX:/O=", StringComparison.OrdinalIgnoreCase);
-
-		return isExchangeAddress;
-	}
-
-	private static bool IsSmtpAddress(string address)
-	{
-		bool result = false;
-		bool parseResult =
-			MailboxAddress.TryParse(address, out MailboxAddress? mailbox);
-
-		if (parseResult == true && mailbox != null &&
-			!string.IsNullOrEmpty(mailbox.Domain) &&
-			string.Equals(mailbox.Address, address, StringComparison.Ordinal))
-		{
-			result = true;
-		}
-
-		return result;
-	}
-
 	private static void NormalizeAddress(
 		Storage storage,
 		string addressTypeTag,
@@ -107,12 +80,13 @@ internal static class MsgExchangeAddresses
 		string addressType = ReadString(storage, addressTypeTag);
 		string address = ReadString(storage, emailTag);
 
-		bool isExchange = IsExchangeAddress(addressType, address);
+		bool isExchange =
+			ExchangeSupport.IsExchangeAddress(addressType, address);
 
 		if (isExchange == true)
 		{
 			string smtp = ReadString(storage, SmtpTag);
-			bool isSmtpAddress = IsSmtpAddress(smtp);
+			bool isSmtpAddress = ExchangeSupport.IsSmtpAddress(smtp);
 
 			if (isSmtpAddress == false)
 			{
@@ -121,14 +95,14 @@ internal static class MsgExchangeAddresses
 					smtp = ReadString(storage, senderSmtpTag);
 				}
 
-				isSmtpAddress = IsSmtpAddress(smtp);
+				isSmtpAddress = ExchangeSupport.IsSmtpAddress(smtp);
 
 				if (isSmtpAddress == false)
 				{
 					smtp = address;
 				}
 
-				isSmtpAddress = IsSmtpAddress(smtp);
+				isSmtpAddress = ExchangeSupport.IsSmtpAddress(smtp);
 
 				if (isSmtpAddress == false)
 				{
