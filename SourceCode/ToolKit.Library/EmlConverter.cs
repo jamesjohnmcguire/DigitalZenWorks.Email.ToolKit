@@ -72,7 +72,8 @@ internal static class EmlConverter
 	/// <param name="emlFile">The writable EML output stream.</param>
 	/// <param name="outlookHtml">The HTML Outlook exposes for the item.</param>
 	/// <exception cref="NotSupportedException">The message has an attached
-	/// message, which the conversion would drop.</exception>
+	/// message or an Exchange address without a usable SMTP address.
+	/// </exception>
 	internal static void ConvertMsgToEml(
 		Stream msgFile, Stream emlFile, string? outlookHtml)
 	{
@@ -88,6 +89,7 @@ internal static class EmlConverter
 		// MsgKit also drops files with content IDs when no HTML is stored.
 		MsgContentIds contentIds = new();
 		using MemoryStream input = contentIds.CreateConversionCopy(msgFile);
+		MsgExchangeAddresses.Normalize(input);
 
 		if (storedHtml == null && string.IsNullOrEmpty(outlookHtml) == true &&
 			contentIds.HasRemovedIds == false)

@@ -22,6 +22,8 @@ Experimental EML export
   store remains attached. Library callers can use OutlookStore.ExportEml.
 - Report a message with an attached message as a failure and do not export
   it, rather than writing it without the attachment.
+- Use a stored SMTP address for Exchange senders and recipients. Report a
+  message as failed if an Exchange address has no usable SMTP address.
 
 Release 1.14.2
 
