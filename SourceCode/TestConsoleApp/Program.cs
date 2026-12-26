@@ -52,13 +52,13 @@ internal static class Program
 	/// The program's main entry point.
 	/// </summary>
 	/// <param name="arguments">The arguments given to the program.</param>
-	public static void Main(string[] arguments)
+	public static async System.Threading.Tasks.Task Main(string[] arguments)
 	{
 		LogInitialization();
 
 		Log.Info("Test console app");
 
-		TestGraph();
+		await TestGraph().ConfigureAwait(false);
 		TestRegex();
 
 		OutlookAccount outlookAccount = OutlookAccount.Instance;
@@ -246,7 +246,7 @@ internal static class Program
 		Marshal.ReleaseComObject(rootFolder);
 	}
 
-	private static async void TestGraph()
+	private static async System.Threading.Tasks.Task TestGraph()
 	{
 		string? clientId = Environment.GetEnvironmentVariable("GraphClientId");
 
@@ -261,9 +261,34 @@ internal static class Program
 
 		using GraphServiceClient graph = new(credential, permissions);
 
-		Microsoft.Graph.Models.MessageCollectionResponse? messages =
-			await graph.Me.Messages.GetAsync(r => r.QueryParameters.Top = 5).
-			ConfigureAwait(false);
+		string[] properties =
+			new[] { "subject", "from", "receivedDateTime", "bodyPreview" };
+		string[] orderBy = new[] { "receivedDateTime desc" };
+
+		try
+		{
+			Microsoft.Graph.Models.MessageCollectionResponse? messages =
+				await graph.Me.Messages.GetAsync(r =>
+				{
+					r.QueryParameters.Top = 5;
+					r.QueryParameters.Select = properties;
+					r.QueryParameters.Orderby = orderBy;
+				}).ConfigureAwait(false);
+
+			if (messages?.Value != null)
+			{
+				foreach (Microsoft.Graph.Models.Message message in messages.Value)
+				{
+					Console.WriteLine($"{message.ReceivedDateTime:g}  {message.From?.EmailAddress?.Address}");
+					Console.WriteLine($"  {message.Subject}");
+					Console.WriteLine($"  {message.BodyPreview}");
+				}
+			}
+		}
+		catch (System.Exception exception)
+		{
+			Console.WriteLine(exception);
+		}
 	}
 
 	private static void TestListMessagesFile(
