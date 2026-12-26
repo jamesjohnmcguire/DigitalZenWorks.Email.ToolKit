@@ -36,6 +36,8 @@ optional service rather than as an always-available application dependency.
 - Use tabs for indentation.
 - Prefer one statement per line.
 - Use explicit boolean comparisons, such as `valid == false`, instead of `!valid`.
+  Use `string.IsNullOrEmpty` and `string.IsNullOrWhiteSpace` directly in
+  conditions, with `!` when checking for a false result.
 - Prefer one return statement per method.
 - Use UTF-8 and LF line endings.
 - Follow `.editorconfig` where applicable.
