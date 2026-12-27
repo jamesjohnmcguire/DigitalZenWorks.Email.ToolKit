@@ -33,7 +33,7 @@ Reproduced by running the code, or observed on real data.
 - [ ] Sort headers independently of the current culture.
 - [ ] Hash items that have no actions instead of skipping them.
 - [ ] Report all folders from `list-total-duplicates`, not only the last one scanned.
-- [ ] Keep commands from creating a PST file when its path is mistyped. `details`, `export-eml`, `list-top-senders`, and `list-total-duplicates` only read, yet create it; so may the source path of `merge-folders`, `merge-stores`, `move-folder`, `remove-duplicates`, and `remove-empty-folders`. Creation stays valid for `add-pst` and migration or merge destinations. `list-folders`, `list-ids`, and `delete` no longer create it.
+- [ ] Keep commands from creating a PST file when its path is mistyped. `details`, `list-top-senders`, and `list-total-duplicates` only read, yet create it; so may the source path of `merge-folders`, `merge-stores`, `move-folder`, `remove-duplicates`, and `remove-empty-folders`. Creation stays valid for `add-pst` and migration or merge destinations. `export-eml`, `list-folders`, `list-ids`, and `delete` already reject missing PSTs.
 - [ ] Correct the removed-duplicate count, which includes refused deletions, and all-store merge totals, which accumulate.
 - [ ] Correct the boolean labels and enum values in `details` output.
 
@@ -59,6 +59,7 @@ Reproduced by running the code, or observed on real data.
 - [ ] Review exception-versus-failure-result conventions. Preserve established 1.x behavior unless changes are intentional and tested. Review store-operation wrappers together, including shared validation, exception reporting, exception-safe COM release, and attachment ownership/cleanup; avoid introducing a different policy only for `ExportEml`. The former mail-body export wrapper is saved locally in ignored `artifacts/GetMailBodies-wrapper.cs.txt` as a starting point. Preserve per-item export failure reporting separately from operation-level policy.
 - [ ] Review the requested wider spacing after file-scoped namespaces separately from behavior changes.
 - [ ] Review analyzer warnings and boolean-return documentation. Remove interim security references only when upstream dependencies retain the required fixes.
+- [ ] Decide whether `delete` should attach an existing detached PST and whether deleting an item already in Deleted Items should require explicit force. Test attachment behavior and permanent deletion separately.
 - [ ] Consolidate shared PST-file validation in a small library helper for application preflight and library callers. Review existing path handling and reuse `StorePath` for file identity; keep path, extension, and existence checks separate from connected Outlook-store lookup, folder operations, and attachment lifetime. Not all Outlook stores are PST-backed. Keep `OutlookStore` orchestration cohesive; introduce a separate PST-file object only if its responsibilities justify one. Review PST-path handling outside `OutlookSession` before introducing another normalization helper.
 - [ ] Review command threading, async continuations, and connection lifetime in a separate sprint. Apply STA handling consistently across commands rather than adding command-specific worker threads.
 - [ ] **Important:** Make import safe when moving into the destination fails. `OpenSharedItem` associates each MSG with the default store's Inbox, and the item is added there even when it is moved without an explicit save, so reordering alone does not avoid it. A failed `Move` can strand the message there. `AddMsgFile` returns null and logs the location, but `EmlToPst` and `DbxToPst` still report success; propagate the failure to their results and the command exit code. Add a regression test once a test profile exists. Avoiding the default Inbox entirely needs another creation method, such as Extended MAPI.
@@ -121,7 +122,7 @@ These require design review; they do not authorize breaking changes in 1.x.
 - [ ] Revisit a client-validation callback in CommandLine.Commands. Move `--timeout` validation only after a tested replacement exists; check old command-line bug notes against specific reproductions. Reuse CommandsOptions validation with the parsed Command and unmodified positional values.
 - [ ] Optionally submit the [MsgKit read-receipt issue draft](DevelopmentNotes.md#unsent-upstream-issue-draft). Retire the local adapter workaround only after a suitable upstream fix passes regression tests.
 - [ ] Add opt-in normalization for duplicate comparison only, with separate switches for bodies and import-added headers, and case-insensitive header names. Report matches and choose which copy to keep before removal uses it.
-- [ ] Before merging `feature/get-mail-bodies`, stop `export-eml` from losing or corrupting content while reporting success, report a missing folder cleanly, release the store, and document what EML export does not keep.
+- [ ] Before merging `feature/get-mail-bodies`, document the experimental EML export fidelity limits and verify the final candidate on a disposable Outlook PST. Include an Outlook-saved Exchange message if available.
 
 ## Historical research
 
