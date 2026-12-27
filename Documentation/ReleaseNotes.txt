@@ -5,6 +5,8 @@ Listing
   OutlookStore.ListFolders or GetIds, is given a path that does not exist.
   The commands report the failure and return a nonzero value; the library
   methods now throw.
+- Listing can attach an existing PST file. OutlookSession.GetStore(path,
+  false) can now attach an existing PST and still rejects missing files.
 
 Item deletion
 - Add delete to remove one item from a PST file, identified by --entry-id

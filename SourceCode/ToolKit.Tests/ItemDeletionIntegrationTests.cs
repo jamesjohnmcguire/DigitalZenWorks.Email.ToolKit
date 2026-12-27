@@ -69,6 +69,23 @@ internal sealed class ItemDeletionIntegrationTests
 	}
 
 	/// <summary>
+	/// Verifies deletion requires the source PST to be attached.
+	/// </summary>
+	[Test]
+	public void DeleteItemRefusesDetachedStore()
+	{
+		using DuplicateTestData data = new();
+		string entryId = CreateMail(data);
+		OutlookStore store = OutlookStore.FromSession(data.Session);
+		Assert.That(data.Session.RemoveStore(data.StorePath), Is.True);
+
+		bool result = store.DeleteItem(data.StorePath, entryId);
+
+		Assert.That(result, Is.False);
+		Assert.That(data.Session.RemoveStore(data.StorePath), Is.False);
+	}
+
+	/// <summary>
 	/// Verifies an item in a different store is not deleted.
 	/// </summary>
 	[Test]

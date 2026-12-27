@@ -89,6 +89,37 @@ internal sealed class ExportEmlIntegrationTests
 	}
 
 	/// <summary>
+	/// Verifies the library rejects a missing source PST before attaching it.
+	/// </summary>
+	/// <param name="includeExtension">Whether the path includes .pst.</param>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void ExportDoesNotCreateMissingPst(bool includeExtension)
+	{
+		using OutlookTestContext context = new();
+		string pstPath = context.StorePath("missing.pst");
+		string sourcePath = pstPath;
+		if (includeExtension == false)
+		{
+			sourcePath = Path.ChangeExtension(pstPath, null);
+		}
+
+		string output = Path.Combine(directory.FullName, "output");
+		OutlookSession session = new(context.NameSpace);
+		OutlookStore store = OutlookStore.FromSession(session);
+
+		bool result = store.ExportEml(sourcePath, string.Empty, output);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(result, Is.False);
+			Assert.That(File.Exists(pstPath), Is.False);
+			Assert.That(context.CountStores(pstPath), Is.Zero);
+			Assert.That(Directory.Exists(output), Is.False);
+		}
+	}
+
+	/// <summary>
 	/// Verifies an existing empty folder completes successfully.
 	/// </summary>
 	[Test]

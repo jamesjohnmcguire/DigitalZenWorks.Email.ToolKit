@@ -320,7 +320,7 @@ public class OutlookStore
 	public bool DeleteItem(string pstFilePath, string entryId)
 	{
 		bool result = false;
-		Store store = outlookSession.GetStore(pstFilePath, false);
+		Store store = outlookSession.FindStore(pstFilePath);
 
 		if (store != null)
 		{
@@ -394,7 +394,7 @@ public class OutlookStore
 		string pstFilePath, string folderPath, string outputDirectory)
 	{
 		bool result = false;
-		Store store = outlookSession.GetStore(pstFilePath);
+		Store store = outlookSession.GetStore(pstFilePath, false);
 
 		if (store != null)
 		{

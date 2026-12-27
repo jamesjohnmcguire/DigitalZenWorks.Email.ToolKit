@@ -72,11 +72,11 @@ public class OutlookSession : IOutlookSession
 	}
 
 	/// <summary>
-	/// Gets a PST store, creating the file if requested.
+	/// Opens a PST and attaches it to the current Outlook session.
 	/// </summary>
 	/// <param name="path">The PST file path, or null.</param>
 	/// <param name="createIfMissing">Whether to create the PST file if it does
-	/// not exist.</param>
+	/// not exist. An existing PST can be attached in either case.</param>
 	/// <returns>The store, or null if the path is null, the session is
 	/// unavailable, or the store is not found.</returns>
 	public Store? GetStore(string? path, bool createIfMissing = true)
@@ -101,13 +101,13 @@ public class OutlookSession : IOutlookSession
 				}
 				else
 				{
-					if (createIfMissing == true)
+					if (exists == true)
 					{
-						if (exists == false)
-						{
-							Log.Info(
-								"Attempting to create store file: " + path);
-						}
+						session.AddStore(path);
+					}
+					else if (exists == false && createIfMissing == true)
+					{
+						Log.Info("Attempting to create store file: " + path);
 
 						// If the .pst file does not exist, Outlook creates it.
 						session.AddStore(path);
@@ -224,15 +224,9 @@ public class OutlookSession : IOutlookSession
 		{
 			Log.Info("Attempting to remove store: " + path);
 
-			path = Path.GetFullPath(path);
+			Store? store = FindStore(path);
 
-			Store? store = GetStore(path, false);
-
-			if (store == null)
-			{
-				Log.Warn("Store not found: " + path);
-			}
-			else
+			if (store != null)
 			{
 				try
 				{
@@ -246,6 +240,49 @@ public class OutlookSession : IOutlookSession
 		}
 
 		return result;
+	}
+
+	/// <summary>
+	/// Finds a matching store among those already attached to Outlook.
+	/// </summary>
+	/// <param name="storePath">The PST path to match.</param>
+	/// <returns>The acquired store, or null if no match is found.</returns>
+	internal Store? FindStore(string? storePath)
+	{
+		Store? store = null;
+
+		if (session != null && storePath != null)
+		{
+			storePath = GetAdjustedPstPath(storePath, false);
+			Stores stores = session.Stores;
+
+			try
+			{
+				int total = stores.Count;
+
+				for (int index = 1; index <= total; index++)
+				{
+					Store? checkStore = CheckStore(stores, storePath, index);
+
+					if (checkStore != null)
+					{
+						store = checkStore;
+						break;
+					}
+				}
+			}
+			finally
+			{
+				Marshal.ReleaseComObject(stores);
+			}
+
+			if (store == null)
+			{
+				Log.Warn("Store not found: " + storePath);
+			}
+		}
+
+		return store;
 	}
 
 	/// <summary>
@@ -333,7 +370,6 @@ public class OutlookSession : IOutlookSession
 	{
 		path = Path.GetFullPath(path);
 
-		bool exists = File.Exists(path);
 		string extension = Path.GetExtension(path);
 
 		if (!extension.Equals(
@@ -341,6 +377,7 @@ public class OutlookSession : IOutlookSession
 		{
 			string newPath = path + ".pst";
 
+			bool exists = File.Exists(path);
 			bool newExists = File.Exists(newPath);
 
 			if (exists == false || newExists == true ||
@@ -351,43 +388,5 @@ public class OutlookSession : IOutlookSession
 		}
 
 		return path;
-	}
-
-	private Store? FindStore(string storePath)
-	{
-		Store? store = null;
-
-		if (session != null)
-		{
-			storePath = Path.GetFullPath(storePath);
-			Stores stores = session.Stores;
-
-			try
-			{
-				int total = stores.Count;
-
-				for (int index = 1; index <= total; index++)
-				{
-					Store? checkStore = CheckStore(stores, storePath, index);
-
-					if (checkStore != null)
-					{
-						store = checkStore;
-						break;
-					}
-				}
-			}
-			finally
-			{
-				Marshal.ReleaseComObject(stores);
-			}
-
-			if (store == null)
-			{
-				Log.Warn("Store not found: " + storePath);
-			}
-		}
-
-		return store;
 	}
 }

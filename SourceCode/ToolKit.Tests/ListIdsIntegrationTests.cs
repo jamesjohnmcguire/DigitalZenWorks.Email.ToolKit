@@ -25,15 +25,22 @@ using Outlook = Microsoft.Office.Interop.Outlook;
 internal sealed class ListIdsIntegrationTests
 {
 	/// <summary>
-	/// Verifies the items of an existing folder are listed.
+	/// Verifies listing items in an attached or detached PST.
 	/// </summary>
-	[Test]
-	public void GetIdsListsFolderItems()
+	/// <param name="detachFirst">Whether to detach the PST before listing.</param>
+	[TestCase(false)]
+	[TestCase(true)]
+	public void GetIdsListsFolderItems(bool detachFirst)
 	{
 		using DuplicateTestData data = new();
 		Outlook.MailItem mail = data.CreateMail();
 		string entryId = mail.EntryID;
 		DuplicateTestData.Release(mail);
+		if (detachFirst == true)
+		{
+			Assert.That(data.Session.RemoveStore(data.StorePath), Is.True);
+		}
+
 		OutlookStore store = OutlookStore.FromSession(data.Session);
 
 		IList<string> entryIds =

@@ -26,12 +26,19 @@ using Outlook = Microsoft.Office.Interop.Outlook;
 internal sealed class ListFoldersIntegrationTests
 {
 	/// <summary>
-	/// Verifies no folder path lists the folders under the root.
+	/// Verifies listing the root of an attached or detached PST.
 	/// </summary>
-	[Test]
-	public void ListFoldersAcceptsNoFolderPath()
+	/// <param name="detachFirst">Whether to detach the PST before listing.</param>
+	[TestCase(false)]
+	[TestCase(true)]
+	public void ListFoldersAcceptsNoFolderPath(bool detachFirst)
 	{
 		using DuplicateTestData data = new();
+		if (detachFirst == true)
+		{
+			Assert.That(data.Session.RemoveStore(data.StorePath), Is.True);
+		}
+
 		OutlookStore store = OutlookStore.FromSession(data.Session);
 
 		IList<string> names =
