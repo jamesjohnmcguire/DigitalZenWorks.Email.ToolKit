@@ -14,6 +14,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using DigitalZenWorks.Common.Utilities;
+using global::Common.Logging;
 using Microsoft.Office.Interop.Outlook;
 
 /// <summary>
@@ -21,6 +22,9 @@ using Microsoft.Office.Interop.Outlook;
 /// </summary>
 public class OutlookMail
 {
+	private static readonly ILog Log = LogManager.GetLogger(
+		System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
 	private readonly MailItem mailItem;
 
 	/// <summary>
@@ -189,6 +193,21 @@ public class OutlookMail
 		return exported;
 	}
 
+	private static void DeleteTemporaryExportFile(string path)
+	{
+		try
+		{
+			File.Delete(path);
+		}
+		catch (System.Exception exception) when
+			(exception is IOException ||
+			exception is UnauthorizedAccessException)
+		{
+			Log.Warn("Could not remove temporary EML export file '" + path +
+				"': " + exception.Message);
+		}
+	}
+
 	private static string NormalizeHeaders(string headers)
 	{
 #if NETCOREAPP1_0_OR_GREATER
@@ -234,14 +253,8 @@ public class OutlookMail
 		}
 		finally
 		{
-			try
-			{
-				File.Delete(stagingPath);
-			}
-			finally
-			{
-				File.Delete(msgPath);
-			}
+			DeleteTemporaryExportFile(stagingPath);
+			DeleteTemporaryExportFile(msgPath);
 		}
 	}
 
