@@ -389,7 +389,8 @@ public class OutlookStore
 	/// <param name="folderPath">The path within the Outlook store.</param>
 	/// <param name="outputDirectory">The destination directory.</param>
 	/// <returns>True if export completed without item failures.</returns>
-	/// <remarks>Only the selected folder is processed.</remarks>
+	/// <remarks>Only the selected folder is processed. The source PST
+	/// remains attached to the Outlook profile.</remarks>
 	public bool ExportEml(
 		string pstFilePath, string folderPath, string outputDirectory)
 	{
@@ -398,15 +399,28 @@ public class OutlookStore
 
 		if (store != null)
 		{
-			MAPIFolder folder = OutlookFolder.GetExistingFolder(
-				store, folderPath);
-
-			if (folder != null)
+			try
 			{
-				Directory.CreateDirectory(outputDirectory);
-				result = OutlookFolder.ExportEml(folder, outputDirectory);
+				MAPIFolder folder = OutlookFolder.GetExistingFolder(
+					store, folderPath);
 
-				Marshal.ReleaseComObject(folder);
+				if (folder != null)
+				{
+					try
+					{
+						Directory.CreateDirectory(outputDirectory);
+						result = OutlookFolder.ExportEml(
+							folder, outputDirectory);
+					}
+					finally
+					{
+						Marshal.ReleaseComObject(folder);
+					}
+				}
+			}
+			finally
+			{
+				Marshal.ReleaseComObject(store);
 			}
 		}
 

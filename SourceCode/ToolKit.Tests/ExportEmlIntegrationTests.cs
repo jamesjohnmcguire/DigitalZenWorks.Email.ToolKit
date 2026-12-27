@@ -48,7 +48,7 @@ internal sealed class ExportEmlIntegrationTests
 
 		Assert.That(result, Is.Zero);
 		Assert.That(Directory.GetFiles(output), Has.Length.EqualTo(1));
-		Outlook.Store? attached = data.Session.GetStore(data.StorePath, false);
+		Outlook.Store? attached = data.Session.FindStore(data.StorePath);
 		if (attached != null)
 		{
 			DuplicateTestData.Release(attached);
@@ -280,7 +280,7 @@ internal sealed class ExportEmlIntegrationTests
 			Assert.That(mail.UnRead, Is.True);
 			Assert.That(mail.EntryID, Is.EqualTo(entryId));
 			Assert.That(service.IsConnected, Is.True);
-			Outlook.Store? store = data.Session.GetStore(data.StorePath, false);
+			Outlook.Store? store = data.Session.FindStore(data.StorePath);
 			try
 			{
 				Assert.That(store, Is.Not.Null);
