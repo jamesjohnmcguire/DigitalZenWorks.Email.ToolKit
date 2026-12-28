@@ -26,6 +26,10 @@ Experimental EML export
   it, rather than writing it without the attachment.
 - Use a stored SMTP address for Exchange senders and recipients. Report a
   message as failed if an Exchange address has no usable SMTP address.
+- Reconstruct EML from Outlook data. The Message-ID can change, and
+  Received, Reply-To, In-Reply-To, and References headers may be missing.
+- Continue after individual export failures and return a nonzero status if
+  any item fails. Report temporary-file cleanup failures as warnings.
 
 Release 1.14.2
 

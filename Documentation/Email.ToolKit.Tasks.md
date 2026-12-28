@@ -123,7 +123,7 @@ These require design review; they do not authorize breaking changes in 1.x.
 - [ ] Optionally submit the [MsgKit read-receipt issue draft](DevelopmentNotes.md#unsent-upstream-issue-draft). Retire the local adapter workaround only after a suitable upstream fix passes regression tests.
 - [ ] Reproduce MSG-to-EML issues against the current MsgKit release with synthetic messages. File separate reports for HTML code-page decoding, dropped inline files and embedded messages, and missing SMTP addresses for Exchange recipients or senders. Discuss compressed RTF-to-HTML support upstream. Offer focused PRs with regression tests where the fix is clear.
 - [ ] Add opt-in normalization for duplicate comparison only, with separate switches for bodies and import-added headers, and case-insensitive header names. Report matches and choose which copy to keep before removal uses it.
-- [ ] Before merging `feature/get-mail-bodies`, document the experimental EML export fidelity limits and verify the final candidate on a disposable Outlook PST. Include an Outlook-saved Exchange message if available.
+- [ ] Before merging `feature/get-mail-bodies`, verify the final candidate on a disposable Outlook PST. Include an Outlook-saved Exchange message if available.
 
 ## Historical research
 

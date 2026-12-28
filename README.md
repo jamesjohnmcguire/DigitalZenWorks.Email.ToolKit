@@ -142,9 +142,11 @@ Exports Outlook messages from one existing folder into EML files. Supply the PST
 Det.exe export-eml "D:\Mail\archive.pst" "Inbox\Projects" "D:\Exports\Projects"
 ```
 
-Each mail item produces `<EntryID>.eml` with standard message headers and the available plain-text and HTML bodies. The EML is reconstructed from Outlook data. Attachment and inline image fidelity have limited coverage.
+Each exported mail item produces `<EntryID>.eml` with standard message headers and the available plain-text and HTML bodies. The command reconstructs EML from Outlook data. The exported `Message-ID` can differ from the original, and headers such as `Received`, `Reply-To`, `In-Reply-To`, and `References` may be missing. Attachment and inline image fidelity have limited coverage.
 
-The command processes only the selected folder. It requires an existing PST and Outlook folder and skips non-mail items and existing output files. It logs individual export failures, continues processing, and returns a nonzero status if any item fails. The source store stays attached. `--timeout` / `-t` controls the Outlook activation probe.
+The command processes only the selected folder. It requires an existing PST and Outlook folder, leaves source messages in place, and skips non-mail items and existing output files. Outlook keeps the source store attached after the export. `--timeout` / `-t` controls the Outlook activation probe.
+
+An attached email or an Exchange address without a usable SMTP address causes the export for that item to fail. The command logs the failure, continues with the remaining items, and returns a nonzero status if any item fails. A temporary-file cleanup warning leaves the export result intact.
 
 Library callers can use `OutlookStore.ExportEml(pstFilePath, folderPath, outputDirectory)`.
 
