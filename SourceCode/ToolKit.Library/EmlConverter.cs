@@ -10,8 +10,6 @@ namespace DigitalZenWorks.Email.ToolKit;
 
 using System;
 using System.IO;
-using System.Linq;
-using System.Text;
 using MimeKit;
 using MsgKit;
 using OpenMcdf;
@@ -108,26 +106,9 @@ internal static class EmlConverter
 			converted.Position = 0;
 
 			using MimeMessage message = MimeMessage.Load(converted);
-			bool changed = false;
 
-			if (storedHtml != null)
-			{
-				// Correct the HTML text that MsgKit decoded as UTF-8.
-				changed = ReplaceHtmlBody(message, storedHtml);
-			}
-
-			if (changed == false &&
-				string.IsNullOrEmpty(message.HtmlBody) == true)
-			{
-				// Prefer decoded MSG HTML when adding a missing body part.
-				string? html = storedHtml ?? fallbackHtml;
-
-				if (string.IsNullOrEmpty(html) == false)
-				{
-					AddHtmlBody(message, html!);
-					changed = true;
-				}
-			}
+			// Compensate for MsgKit short-comings.
+			bool changed = EmlHtmlBody.Repair(message, storedHtml, fallbackHtml);
 
 			if (contentIds.HasRemovedIds == true)
 			{
@@ -146,59 +127,6 @@ internal static class EmlConverter
 				converted.Position = 0;
 				converted.CopyTo(emlFile);
 			}
-		}
-	}
-
-	private static void AddHtmlBody(MimeMessage message, string html)
-	{
-		TextPart? htmlPart = null;
-
-		try
-		{
-			htmlPart = new TextPart("html");
-			htmlPart.Text = html;
-
-			if (message.Body is Multipart mixed &&
-				mixed.ContentType.IsMimeType("multipart", "mixed") == true)
-			{
-				// Keep attachments in the outer MIME container.
-				if (mixed.Count > 0 && mixed[0] is TextPart mixedText &&
-					mixedText.IsPlain == true &&
-					mixedText.IsAttachment == false)
-				{
-					mixed[0] = new MultipartAlternative { mixedText, htmlPart };
-				}
-				else
-				{
-					mixed.Insert(0, htmlPart);
-				}
-
-				htmlPart = null;
-			}
-			else if (message.Body is TextPart text &&
-				text.IsPlain == true &&
-				text.IsAttachment == false)
-			{
-				message.Body = new MultipartAlternative { text, htmlPart };
-				htmlPart = null;
-			}
-			else if (message.Body == null)
-			{
-				message.Body = htmlPart;
-				htmlPart = null;
-			}
-			else
-			{
-				// A lone attachment or other part stays beside the new body.
-				message.Body =
-					new Multipart("mixed") { htmlPart, message.Body };
-				htmlPart = null;
-			}
-		}
-		finally
-		{
-			// The MIME message owns the part once it is added to the tree.
-			htmlPart?.Dispose();
 		}
 	}
 
@@ -367,20 +295,5 @@ internal static class EmlConverter
 		}
 
 		return normalized;
-	}
-
-	private static bool ReplaceHtmlBody(MimeMessage message, string html)
-	{
-		TextPart? htmlPart = message.BodyParts.OfType<TextPart>().
-			FirstOrDefault(part =>
-				part.IsHtml == true && part.IsAttachment == false);
-
-		if (htmlPart != null)
-		{
-			htmlPart.SetText(Encoding.UTF8, html);
-			htmlPart.ContentTransferEncoding = ContentEncoding.QuotedPrintable;
-		}
-
-		return htmlPart != null;
 	}
 }
