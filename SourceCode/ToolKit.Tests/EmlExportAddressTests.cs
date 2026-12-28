@@ -59,7 +59,7 @@ internal sealed class EmlExportAddressTests
 		byte[] original = msg.ToArray();
 		using MemoryStream output = new();
 
-		EmlConverter.ConvertMsgToEml(msg, output, null);
+		EmlConverter.ConvertMsgToEml(msg, output);
 
 		output.Position = 0;
 		using MimeMessage exported = MimeMessage.Load(output);
@@ -105,7 +105,7 @@ internal sealed class EmlExportAddressTests
 		}
 
 		Assert.That(
-			() => EmlConverter.ConvertMsgToEml(msg, output, null),
+			() => EmlConverter.ConvertMsgToEml(msg, output),
 			Throws.TypeOf<System.NotSupportedException>().
 				With.Message.Contains("Exchange " + role));
 		Assert.That(output.Length, Is.Zero);

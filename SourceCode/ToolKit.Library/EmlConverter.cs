@@ -65,17 +65,17 @@ internal static class EmlConverter
 	}
 
 	/// <summary>
-	/// Converts MSG to EML, decoding stored HTML by its code page and filling
-	/// in missing HTML from Outlook.
+	/// Converts MSG to EML, decoding stored HTML by its code page and using
+	/// fallback HTML when the converted message has no HTML body.
 	/// </summary>
 	/// <param name="msgFile">The readable, seekable MSG input stream.</param>
 	/// <param name="emlFile">The writable EML output stream.</param>
-	/// <param name="outlookHtml">The HTML Outlook exposes for the item.</param>
+	/// <param name="fallbackHtml">HTML to use if missing.</param>
 	/// <exception cref="NotSupportedException">The message has an attached
 	/// message or an Exchange address without a usable SMTP address.
 	/// </exception>
 	internal static void ConvertMsgToEml(
-		Stream msgFile, Stream emlFile, string? outlookHtml)
+		Stream msgFile, Stream emlFile, string? fallbackHtml = null)
 	{
 		if (HasEmbeddedMessage(msgFile) == true)
 		{
@@ -91,13 +91,18 @@ internal static class EmlConverter
 		using MemoryStream input = contentIds.CreateConversionCopy(msgFile);
 		MsgExchangeAddresses.Normalize(input);
 
-		if (storedHtml == null && string.IsNullOrEmpty(outlookHtml) == true &&
+		bool isEmpty = string.IsNullOrEmpty(fallbackHtml);
+
+		if (storedHtml == null && isEmpty == true &&
 			contentIds.HasRemovedIds == false)
 		{
+			// Write directly when the MIME output needs no inspection
+			// or repair.
 			Converter.ConvertMsgToEml(input, emlFile);
 		}
 		else
 		{
+			// Buffer the conversion so MimeKit can inspect and repair the MIME.
 			using MemoryStream converted = new();
 			Converter.ConvertMsgToEml(input, converted);
 			converted.Position = 0;
@@ -107,13 +112,15 @@ internal static class EmlConverter
 
 			if (storedHtml != null)
 			{
+				// Correct the HTML text that MsgKit decoded as UTF-8.
 				changed = ReplaceHtmlBody(message, storedHtml);
 			}
 
 			if (changed == false &&
 				string.IsNullOrEmpty(message.HtmlBody) == true)
 			{
-				string? html = storedHtml ?? outlookHtml;
+				// Prefer decoded MSG HTML when adding a missing body part.
+				string? html = storedHtml ?? fallbackHtml;
 
 				if (string.IsNullOrEmpty(html) == false)
 				{
@@ -124,6 +131,7 @@ internal static class EmlConverter
 
 			if (contentIds.HasRemovedIds == true)
 			{
+				// Restore IDs after the HTML is ready so inline files can link.
 				contentIds.Restore(message);
 				changed = true;
 			}
@@ -134,6 +142,7 @@ internal static class EmlConverter
 			}
 			else
 			{
+				// Keep MsgKit's original bytes when no repair was needed.
 				converted.Position = 0;
 				converted.CopyTo(emlFile);
 			}
