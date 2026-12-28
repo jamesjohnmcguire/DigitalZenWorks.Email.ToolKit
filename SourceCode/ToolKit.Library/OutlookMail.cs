@@ -178,11 +178,13 @@ public class OutlookMail
 		bool exported = false;
 		string entryId = mailItem?.EntryID;
 
-		if (string.IsNullOrEmpty(entryId) == false)
+		if (!string.IsNullOrEmpty(entryId))
 		{
 			string outputPath = Path.Combine(outputDirectory, entryId + ".eml");
 
-			if (File.Exists(outputPath) == false)
+			bool exists = File.Exists(outputPath);
+
+			if (exists == false)
 			{
 				Directory.CreateDirectory(outputDirectory);
 				WriteEml(outputDirectory, outputPath);
@@ -229,24 +231,36 @@ public class OutlookMail
 		return headers;
 	}
 
-	private void WriteEml(string outputDirectory, string outputPath)
+	private void ConvertToEml(string emlPath)
 	{
 		string temporaryName = Guid.NewGuid().ToString("N");
 		string msgPath = Path.Combine(
 			Path.GetTempPath(), temporaryName + ".msg");
-		string stagingPath = Path.Combine(
-			outputDirectory, temporaryName + ".tmp");
 
 		try
 		{
 			string htmlBody = mailItem.HTMLBody;
 			mailItem.SaveAs(msgPath, OlSaveAsType.olMSGUnicode);
 
-			using (FileStream input = File.OpenRead(msgPath))
-			using (FileStream output = new(stagingPath, FileMode.CreateNew))
-			{
-				EmlConverter.ConvertMsgToEml(input, output, htmlBody);
-			}
+			using FileStream input = File.OpenRead(msgPath);
+			using FileStream output = new(emlPath, FileMode.CreateNew);
+			EmlConverter.ConvertMsgToEml(input, output, htmlBody);
+		}
+		finally
+		{
+			DeleteTemporaryExportFile(msgPath);
+		}
+	}
+
+	private void WriteEml(string outputDirectory, string outputPath)
+	{
+		string temporaryName = Guid.NewGuid().ToString("N");
+		string stagingPath = Path.Combine(
+			outputDirectory, temporaryName + ".tmp");
+
+		try
+		{
+			ConvertToEml(stagingPath);
 
 			// Publish the complete file without replacing an existing export.
 			File.Move(stagingPath, outputPath);
@@ -254,7 +268,6 @@ public class OutlookMail
 		finally
 		{
 			DeleteTemporaryExportFile(stagingPath);
-			DeleteTemporaryExportFile(msgPath);
 		}
 	}
 

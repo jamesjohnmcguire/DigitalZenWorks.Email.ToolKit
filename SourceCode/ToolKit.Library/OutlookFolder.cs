@@ -6,6 +6,9 @@
 
 namespace DigitalZenWorks.Email.ToolKit;
 
+using global::Common.Logging;
+using global::ToolKit.Library;
+using Microsoft.Office.Interop.Outlook;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -15,8 +18,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using global::Common.Logging;
-using Microsoft.Office.Interop.Outlook;
 
 /// <summary>
 /// Delegate for a folder.
@@ -1461,51 +1462,22 @@ public class OutlookFolder
 		try
 		{
 			int count = items.Count;
+
 			for (int index = 1; index <= count; index++)
 			{
-				object item = null;
+				ProcessedState itemResult = ExportItem(items, index, directory);
 
-				try
+				if (itemResult == ProcessedState.Succeeded)
 				{
-					item = items[index];
-
-					if (item is MailItem mail)
-					{
-						OutlookMail message = new(mail);
-						bool written = message.ExportEml(directory);
-
-						if (written == true)
-						{
-							exported++;
-						}
-						else
-						{
-							skipped++;
-						}
-					}
-					else
-					{
-						skipped++;
-					}
+					exported++;
 				}
-				catch (System.Exception exception) when
-				(
-					exception is ArgumentException ||
-					exception is COMException ||
-					exception is FormatException ||
-					exception is IOException ||
-					exception is NotSupportedException ||
-					exception is UnauthorizedAccessException)
+				else if (itemResult == ProcessedState.Skipped)
+				{
+					skipped++;
+				}
+				else if (itemResult == ProcessedState.Failed)
 				{
 					failed++;
-					Log.Error("Cannot export item " + index + ": " + exception);
-				}
-				finally
-				{
-					if (item != null)
-					{
-						Marshal.ReleaseComObject(item);
-					}
 				}
 			}
 		}
@@ -1661,6 +1633,58 @@ public class OutlookFolder
 		}
 
 		return folderExists;
+	}
+
+	private static ProcessedState ExportItem(
+		Items items, int index, string directory)
+	{
+		ProcessedState result = ProcessedState.Unknown;
+		object item = null;
+
+		try
+		{
+			item = items[index];
+
+			if (item is MailItem mail)
+			{
+				OutlookMail message = new(mail);
+				bool written = message.ExportEml(directory);
+
+				if (written == true)
+				{
+					result = ProcessedState.Succeeded;
+				}
+				else
+				{
+					result = ProcessedState.Skipped;
+				}
+			}
+			else
+			{
+				result = ProcessedState.Skipped;
+			}
+		}
+		catch (System.Exception exception) when
+		(
+			exception is ArgumentException ||
+			exception is COMException ||
+			exception is FormatException ||
+			exception is IOException ||
+			exception is NotSupportedException ||
+			exception is UnauthorizedAccessException)
+		{
+			result = ProcessedState.Failed;
+			Log.Error("Cannot export item " + index + ": " + exception);
+		}
+		finally
+		{
+			if (item != null)
+			{
+				Marshal.ReleaseComObject(item);
+			}
+		}
+
+		return result;
 	}
 
 	private static int GetFolderIndex(Folders folders, string entryId)

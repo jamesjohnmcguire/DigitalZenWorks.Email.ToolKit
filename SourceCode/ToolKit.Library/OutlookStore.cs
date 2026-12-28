@@ -401,16 +401,17 @@ public class OutlookStore
 		{
 			try
 			{
-				MAPIFolder folder = OutlookFolder.GetExistingFolder(
-					store, folderPath);
+				MAPIFolder folder =
+					OutlookFolder.GetExistingFolder(store, folderPath);
 
 				if (folder != null)
 				{
 					try
 					{
 						Directory.CreateDirectory(outputDirectory);
-						result = OutlookFolder.ExportEml(
-							folder, outputDirectory);
+
+						result =
+							OutlookFolder.ExportEml(folder, outputDirectory);
 					}
 					finally
 					{
