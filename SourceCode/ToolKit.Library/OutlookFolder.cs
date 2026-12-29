@@ -1486,8 +1486,8 @@ public class OutlookFolder
 			Marshal.ReleaseComObject(items);
 		}
 
-		string summary = $"Exported: {exported}; skipped: {skipped}; " +
-			$"failed: {failed}.";
+		string summary = "Export Complete - " +
+			$"Exported: {exported}; skipped: {skipped}; failed: {failed}.";
 		Log.Info(summary);
 
 		if (failed == 0)

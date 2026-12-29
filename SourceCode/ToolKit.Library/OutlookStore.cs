@@ -343,6 +343,11 @@ public class OutlookStore
 			else
 			{
 				result = OutlookItem.TryDelete(item);
+
+				if (result == true)
+				{
+					Log.Info($"Completed - Item with {entryId} deleted.");
+				}
 			}
 		}
 
