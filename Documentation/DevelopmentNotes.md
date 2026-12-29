@@ -105,7 +105,7 @@ The commands read project versions automatically; an optional second argument ch
 
 ### Explicit publication
 
-`release` builds a self-contained, single-file Windows x64 executable, creates a fresh ZIP using `zip.exe`, and uploads it to a published GitHub release. `publish` builds/packs all library Release targets locally, uploads the package to the matching release, and dispatches `build.yml` from `main`. Either command can run independently; retries replace only its own asset. An existing draft is published automatically.
+`release` builds a self-contained, single-file Windows x64 executable, creates a fresh ZIP using `zip.exe`, and uploads it to a published GitHub release. `publish` builds/packs all library Release targets locally, uploads the package to the matching release, and dispatches `build.yml` from `main`. Run `release` first to create the GitHub release. Run `publish` against that existing release.
 
 Local builds handle the Outlook COM references. The Ubuntu workflow downloads the prebuilt package and uses `NuGet/login@v1` for a short-lived publishing key; it does not build Office-dependent code. NuGet publication requires explicit workflow dispatch. Pushes, tags, and GitHub release events do not trigger it.
 
