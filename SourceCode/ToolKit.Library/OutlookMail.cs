@@ -10,9 +10,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using DigitalZenWorks.Common.Utilities;
+using global::Common.Logging;
 using Microsoft.Office.Interop.Outlook;
 
 /// <summary>
@@ -20,6 +22,9 @@ using Microsoft.Office.Interop.Outlook;
 /// </summary>
 public class OutlookMail
 {
+	private static readonly ILog Log = LogManager.GetLogger(
+		System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
 	private readonly MailItem mailItem;
 
 	/// <summary>
@@ -160,6 +165,51 @@ public class OutlookMail
 		return synopses;
 	}
 
+	/// <summary>
+	/// Exports the Outlook item to an entry-ID-named EML file.
+	/// </summary>
+	/// <param name="outputDirectory">The destination directory.</param>
+	/// <returns>True if an EML was written, or false if the item has no entry
+	/// ID or the output file already exists.</returns>
+	/// <remarks>Outlook and file-system errors propagate to the caller.
+	/// </remarks>
+	internal bool ExportEml(string outputDirectory)
+	{
+		bool exported = false;
+		string entryId = mailItem?.EntryID;
+
+		if (!string.IsNullOrEmpty(entryId))
+		{
+			string outputPath = Path.Combine(outputDirectory, entryId + ".eml");
+
+			bool exists = File.Exists(outputPath);
+
+			if (exists == false)
+			{
+				Directory.CreateDirectory(outputDirectory);
+				WriteEml(outputDirectory, outputPath);
+				exported = true;
+			}
+		}
+
+		return exported;
+	}
+
+	private static void DeleteTemporaryExportFile(string path)
+	{
+		try
+		{
+			File.Delete(path);
+		}
+		catch (System.Exception exception) when
+			(exception is IOException ||
+			exception is UnauthorizedAccessException)
+		{
+			Log.Warn("Could not remove temporary EML export file '" + path +
+				"': " + exception.Message);
+		}
+	}
+
 	private static string NormalizeHeaders(string headers)
 	{
 #if NETCOREAPP1_0_OR_GREATER
@@ -179,6 +229,46 @@ public class OutlookMail
 #endif
 
 		return headers;
+	}
+
+	private void ConvertToEml(string emlPath)
+	{
+		string temporaryName = Guid.NewGuid().ToString("N");
+		string msgPath = Path.Combine(
+			Path.GetTempPath(), temporaryName + ".msg");
+
+		try
+		{
+			string htmlBody = mailItem.HTMLBody;
+			mailItem.SaveAs(msgPath, OlSaveAsType.olMSGUnicode);
+
+			using FileStream input = File.OpenRead(msgPath);
+			using FileStream output = new(emlPath, FileMode.CreateNew);
+			EmlConverter.ConvertMsgToEml(input, output, htmlBody);
+		}
+		finally
+		{
+			DeleteTemporaryExportFile(msgPath);
+		}
+	}
+
+	private void WriteEml(string outputDirectory, string outputPath)
+	{
+		string temporaryName = Guid.NewGuid().ToString("N");
+		string stagingPath = Path.Combine(
+			outputDirectory, temporaryName + ".tmp");
+
+		try
+		{
+			ConvertToEml(stagingPath);
+
+			// Publish the complete file without replacing an existing export.
+			File.Move(stagingPath, outputPath);
+		}
+		finally
+		{
+			DeleteTemporaryExportFile(stagingPath);
+		}
 	}
 
 	private ushort GetBooleans()

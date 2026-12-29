@@ -8,15 +8,21 @@
 
 namespace DigitalZenWorks.Email.ToolKit;
 
+using System;
 using System.IO;
 using MimeKit;
 using MsgKit;
+using OpenMcdf;
 
 /// <summary>
-/// Preserves notification data when converting EML through upstream MsgKit.
+/// Converts between EML and MSG while preserving selected message content.
 /// </summary>
 internal static class EmlConverter
 {
+	private const string AttachmentPrefix = "__attach_version1.0_";
+	private const string ObjectStorageName = "__substg1.0_3701000D";
+	private const string PropertiesStreamName = "__properties_version1.0";
+
 	/// <summary>
 	/// Converts a source EML file without modifying its archived contents.
 	/// </summary>
@@ -29,6 +35,7 @@ internal static class EmlConverter
 			emlFileName, FileMode.Open, FileAccess.Read);
 		using FileStream output = new(
 			msgFileName, FileMode.CreateNew, FileAccess.Write);
+
 		ConvertEmlToMsg(input, output);
 	}
 
@@ -56,6 +63,74 @@ internal static class EmlConverter
 	}
 
 	/// <summary>
+	/// Converts MSG to EML, decoding stored HTML by its code page and using
+	/// fallback HTML when the converted message has no HTML body.
+	/// </summary>
+	/// <param name="msgFile">The readable, seekable MSG input stream.</param>
+	/// <param name="emlFile">The writable EML output stream.</param>
+	/// <param name="fallbackHtml">HTML to use if missing.</param>
+	/// <exception cref="NotSupportedException">The message has an attached
+	/// message or an Exchange address without a usable SMTP address.
+	/// </exception>
+	internal static void ConvertMsgToEml(
+		Stream msgFile, Stream emlFile, string? fallbackHtml = null)
+	{
+		if (HasEmbeddedMessage(msgFile) == true)
+		{
+			throw new NotSupportedException(
+				"Messages with attached messages cannot be exported yet.");
+		}
+
+		// MsgKit decodes stored HTML as UTF-8, whatever its code page.
+		string? storedHtml = MsgHtmlReader.ReadNonUtf8Html(msgFile);
+
+		// MsgKit also drops files with content IDs when no HTML is stored.
+		MsgContentIds contentIds = new();
+		using MemoryStream input = contentIds.CreateConversionCopy(msgFile);
+		MsgExchangeAddresses.Normalize(input);
+
+		bool isEmpty = string.IsNullOrEmpty(fallbackHtml);
+
+		if (storedHtml == null && isEmpty == true &&
+			contentIds.HasRemovedIds == false)
+		{
+			// Write directly when the MIME output needs no inspection
+			// or repair.
+			Converter.ConvertMsgToEml(input, emlFile);
+		}
+		else
+		{
+			// Buffer the conversion so MimeKit can inspect and repair the MIME.
+			using MemoryStream converted = new();
+			Converter.ConvertMsgToEml(input, converted);
+			converted.Position = 0;
+
+			using MimeMessage message = MimeMessage.Load(converted);
+
+			// Compensate for MsgKit short-comings.
+			bool changed = EmlHtmlBody.Repair(message, storedHtml, fallbackHtml);
+
+			if (contentIds.HasRemovedIds == true)
+			{
+				// Restore IDs after the HTML is ready so inline files can link.
+				contentIds.Restore(message);
+				changed = true;
+			}
+
+			if (changed == true)
+			{
+				message.WriteTo(emlFile);
+			}
+			else
+			{
+				// Keep MsgKit's original bytes when no repair was needed.
+				converted.Position = 0;
+				converted.CopyTo(emlFile);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Serializes a conversion copy only when a notification needs repair.
 	/// Disposes the parsed message before MsgKit parses the selected input.
 	/// </summary>
@@ -64,17 +139,19 @@ internal static class EmlConverter
 	/// </returns>
 	private static byte[]? CreateConversionCopy(Stream emlFile)
 	{
+		byte[]? data = null;
+
 		using MimeMessage message = MimeMessage.Load(emlFile);
 		bool normalized = NormalizeReadReceipts(message);
 
-		if (normalized == false)
+		if (normalized != false)
 		{
-			return null;
+			using MemoryStream copy = new();
+			message.WriteTo(copy);
+
+			data = copy.ToArray();
 		}
 
-		using MemoryStream copy = new();
-		message.WriteTo(copy);
-		byte[] data = copy.ToArray();
 		return data;
 	}
 
@@ -90,6 +167,7 @@ internal static class EmlConverter
 	{
 		using MemoryStream serialized = new();
 		notification.WriteTo(FormatOptions.Default, serialized, true);
+
 		byte[] fields = serialized.ToArray();
 		string? fileName = notification.FileName;
 
@@ -106,9 +184,57 @@ internal static class EmlConverter
 		attachment.ContentLocation = notification.ContentLocation;
 		attachment.ContentDescription = notification.ContentDescription;
 		attachment.ContentTransferEncoding = ContentEncoding.Base64;
+
 		MemoryStream content = new(fields, false);
 		attachment.Content = new MimeContent(content);
+
 		return attachment;
+	}
+
+	// MsgKit leaves attached messages out without reporting it.
+	private static bool HasEmbeddedMessage(Stream msgFile)
+	{
+		bool found = false;
+		long position = msgFile.Position;
+
+		using (RootStorage root =
+			RootStorage.Open(msgFile, StorageModeFlags.LeaveOpen))
+		{
+			foreach (EntryInfo entry in root.EnumerateEntries())
+			{
+				if (entry.Name.StartsWith(
+					AttachmentPrefix, StringComparison.Ordinal) == true)
+				{
+					Storage attachment = root.OpenStorage(entry.Name);
+
+					// An attached message is stored as a nested storage with
+					// its own properties, unlike an OLE object.
+					bool tryOpenStorage = attachment.TryOpenStorage(
+						ObjectStorageName, out Storage? content);
+
+					if (content != null)
+					{
+						bool tryOpenStream = content.TryOpenStream(
+							PropertiesStreamName, out CfbStream? properties);
+
+						if (properties != null)
+						{
+							properties.Dispose();
+						}
+
+						if (tryOpenStorage == true && tryOpenStream == true)
+						{
+							found = true;
+							break;
+						}
+					}
+				}
+			}
+		}
+
+		msgFile.Position = position;
+
+		return found;
 	}
 
 	/// <summary>
@@ -152,6 +278,7 @@ internal static class EmlConverter
 			if (part is MessageDispositionNotification notification)
 			{
 				MimePart attachment = CreateReadReceiptAttachment(notification);
+
 				multipart[index] = attachment;
 				notification.Dispose();
 				normalized = true;

@@ -1,3 +1,36 @@
+Unreleased
+
+Listing
+- Do not create a PST file or folder when list-folders or list-ids, or
+  OutlookStore.ListFolders or GetIds, is given a path that does not exist.
+  The commands report the failure and return a nonzero value; the library
+  methods now throw.
+- Listing can attach an existing PST file. OutlookSession.GetStore(path,
+  false) can now attach an existing PST and still rejects missing files.
+
+Item deletion
+- Add delete to remove one item from a PST file, identified by --entry-id
+  (-i). Outlook moves it to Deleted Items; an item already there is removed
+  permanently. An ID belonging to another store is refused. Library callers
+  can use OutlookStore.DeleteItem.
+
+Experimental EML export
+- Add export-eml with separate PST, folder, and output-directory arguments,
+  plus the existing --timeout / -t option.
+- Export each selected Outlook message to an entry-ID-named EML file with
+  standard headers and available plain-text and HTML bodies. Skip existing
+  exports and non-mail items. Preserve HTML that Outlook recovers from RTF.
+- Process only the selected folder and preserve source messages. The source
+  store remains attached. Library callers can use OutlookStore.ExportEml.
+- Report a message with an attached message as a failure and do not export
+  it, rather than writing it without the attachment.
+- Use a stored SMTP address for Exchange senders and recipients. Report a
+  message as failed if an Exchange address has no usable SMTP address.
+- Reconstruct EML from Outlook data. The Message-ID can change, and
+  Received, Reply-To, In-Reply-To, and References headers may be missing.
+- Continue after individual export failures and return a nonzero status if
+  any item fails. Report temporary-file cleanup failures as warnings.
+
 Release 1.14.2
 
 Target frameworks

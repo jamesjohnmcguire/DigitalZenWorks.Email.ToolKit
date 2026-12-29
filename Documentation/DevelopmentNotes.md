@@ -25,6 +25,8 @@ Please match the current coding style.  Most notably:
 3. Attempt to declare variable and method names in a self-documenting manner
 4. Add unit tests
 
+Give parser and lookup results descriptive names before branching. Prefer explicit success and null checks where both affect the decision, one return statement per method, and separate statements for sequential transformations. Put each argument on its own line when a call wraps. Use blank lines to distinguish setup, branching, and cleanup, and make stream ownership visible at the point of cleanup.
+
 ## Local builds
 
 `DevelopmentTools\build.cmd` rebuilds Debug. For cleanup, run `DevelopmentTools\clean.cmd`. The `release` and `publish` options distribute artifacts; see [Preparing a release](#preparing-a-release).
@@ -34,6 +36,8 @@ Please match the current coding style.  Most notably:
 ### Test organization
 
 Shared helpers/fakes are in `SourceCode/ToolKit.Tests/Support`, with embedded fixtures in `Support/Resources`. Explicit logical resource names preserve fixture lookups. Keep methods alphabetical and execution independent; retain STA and nonparallel requirements for real COM tests. Move files separately from content edits when preserving clear Git rename history.
+
+Group test setup, actions, and assertions with blank lines where they help scanning. When a call wraps across lines, put each argument on its own line for longer assertions. Use XML `<remarks>` to explain the purpose and verification method of tests that need context. Add inline comments for non-obvious intent and skip comments that restate a statement. Fix analyzer warnings in touched code when the correction is clear and within scope.
 
 The application and library embed Release PDB symbols. Library XML documentation remains in the NuGet package for consumer IntelliSense. Artifacts are under `artifacts/<version>/`; fresh `publish-*` staging directories prevent stale files entering executable archives.
 
@@ -142,7 +146,11 @@ Deliberate hangs belong in a disposable interactive environment with a watchdog 
 
 Repeated full integration runs have produced `AddStore` failures (`0x80004005`, `0x80040119`, `0x80040111`), including when Visual Studio and the command line used the same assemblies and ordinary user context. Restarting Outlook and/or closing stale temporary stores restored passing runs, but the underlying resource-retention cause remains unconfirmed.
 
-PST detachment does not guarantee immediate file unlock; MSG files can also remain locked. Test contexts use GUID-unique PST filenames and preserve backing files if detachment fails. Best-effort deletion can still report retained locks. Do not add fixed sleeps, delete still-attached backing files, or automatically terminate the user's Outlook as a presumed fix.
+PST detachment does not guarantee immediate file unlock; MSG files can also remain locked. Test contexts use GUID-unique PST filenames and preserve backing files if detachment fails. Best-effort deletion can still report retained locks. Do not treat fixed sleeps as a proven fix, delete still-attached backing files, or automatically terminate the user's Outlook.
+
+Timing remains a hypothesis: the user reports Outlook calls returning quickly while Outlook visibly continues work, such as large message moves, and later test runs passing without a code fix. For tests whose next action depends on completion, investigate bounded waits for observable postconditions; where no reliable completion signal is available, evaluate a targeted test-only delay as a diagnostic or temporary workaround. Record which operation and subsequent assertion/setup are affected, and compare runs with and without the wait. Do not assume visible activity proves the cause of an `AddStore` failure or introduce suite-wide delays without evidence.
+
+A setup failure can bypass explicit cleanup: `DuplicateRemovalTests.DeleteDuplicateHonorsDryRun(true, true)` failed in `DuplicateTestData` construction at `Session.GetStore` / `AddStore` (`0x80004005`), before duplicate processing. The context already holds application/session references, but a failed constructor never completes the caller's `using` assignment, so `DuplicateTestData.Dispose` and its context cleanup are not invoked. Store/root acquisition also precedes the constructor's release guard. `OutlookTestContext` itself acquires the application before accessing its session without constructor-failure cleanup. Fix partial-construction cleanup on `development`, preserving the original exception and any still-attached backing files. This is a confirmed cleanup gap and a possible contributor to cascading failures, not an established cause of the initial `AddStore` failure. Paths already have GUID-unique filenames; capture the failing path, HRESULT, and attached-store state before considering retries or delays.
 
 ### Optional VM testing
 
@@ -186,6 +194,10 @@ The library now uses public MsgKit 3.0.6 and MimeKit 4.18.2. `EmlConverter` insp
 The archived EML is never rewritten. Messages without notifications are passed to MsgKit from the original input bytes. Attached messages remain attached EML files; their internal MIME bodies are not normalized.
 
 This preserves notification information as readable attachment data. It does not create a native Outlook read-receipt object or restore unknown HTML relationships. MIME inspection adds a parse to conversion; the inspected message is disposed before MsgKit parses the selected input.
+
+### Files with content IDs on export
+
+`ConvertMsgToEml` drops every file that has a content ID when the MSG stores no HTML, which is the usual case for items Outlook holds as RTF. Files without a content ID are retained. Following the same approach as for read receipts, `MsgContentIds` removes the IDs from a conversion copy of the MSG, then restores them in the converted message and groups files the HTML refers to with it in `multipart/related`. Text files are matched with line endings ignored, because the conversion rewrites them. A file that cannot be matched fails the export of that message. The source MSG is not changed.
 
 ### Regression scope and upstream follow-up
 
@@ -265,8 +277,6 @@ Email.ToolKit has a local workaround that represents these fields as an ordinary
 ## Building
 	For one-off builds, use:
 		MSBuild.exe -p:Configuration=Release;DebugType=embedded;IncludeNativeLibrariesForSelfExtract=true;PublishDir=%CD%\Release\win-x64;PublishDocumentationFiles=false;PublishReadyToRun=true;PublishSingleFile=true;RuntimeIdentifier=win-x64;SelfContained=true -restore -t:Publish ToolKit.Application
-Export EMLs
-	Det.exe export-eml %USERPROFILE%\Data\ProgramData\Outlook\Employment.pst Employment\Employment  %USERPROFILE%\Data\Emails
 Integrate Outlook 365
 	Code
 		using Azure.Identity;

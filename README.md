@@ -64,8 +64,10 @@ Det.exe \<command\> \<source-path\> \<destination-path\>
 | --------------------- | ------------------------------- | -------------- | -------------------------------------------------- |
 | add-pst               | Add given PST to the profile    |                | PST file path                                      |
 | dbx-to-pst            | Migrate dbx files to pst file   | -e, --encoding | dbx files path, PST file path                      |
+| delete                | Delete one item from a PST file | -i, --entry-id | PST file path                                      |
 | details               | Show details of given item      |                | PST file path, entry id                            |
 | eml-to-pst            | Migrate eml files to pst file   | -a, --adjust   | eml files path, PST file path                      |
+| export-eml            | Export Outlook mail to EML (experimental) | -t, --timeout | PST file path, folder path, output directory |
 | list-folders          | List all sub folders of a given | -r, --recurse  | PST file path, folder path                         |
 |                       | folder                          |                |                                                    |
 | list-ids              | List all entry IDs of items in  |                | PST file path, folder path                         |
@@ -90,6 +92,14 @@ The command is optional if the command can be inferred from the source-path.  Fo
 If the source-path is a directory, the command will attempt to process the files in directory.  If the source-path is a file, it will process that file directly.
 Destination PST paths may omit `.pst`; creation appends the suffix
 (for example, `archive` creates `archive.pst`).
+
+###### Deleting an item
+
+`delete` removes the single item named by `--entry-id` (`-i`). `list-ids` shows entry IDs; use the part of each line before ` - `. Outlook moves the item to Deleted Items, where it can be recovered. Deleting an item already in Deleted Items removes it permanently. The PST file stays attached to the Outlook profile.
+
+```shell
+Det.exe delete archive.pst --entry-id <entry-id>
+```
 
 ###### Outlook connection timeout
 
@@ -123,6 +133,22 @@ If a PST file location is not specified, it will use the base location of the DB
 
 ###### eml-to-pst
 Some applications, like 'Windows Live Mail' often include interim folders, such as 'Imported Folders', 'Local Folders' and 'Storage Folders', creating unnecessary levels of nested folders.  Using the --adjust option will remove these interim folders in the PST file.
+
+###### export-eml (experimental)
+
+Exports Outlook messages from one existing folder into EML files. Supply the PST filename, internal folder path, and output directory as three separate arguments.
+
+```cmd
+Det.exe export-eml "D:\Mail\archive.pst" "Inbox\Projects" "D:\Exports\Projects"
+```
+
+Each exported mail item produces `<EntryID>.eml` with standard message headers and the available plain-text and HTML bodies. The command reconstructs EML from Outlook data. The exported `Message-ID` can differ from the original, and headers such as `Received`, `Reply-To`, `In-Reply-To`, and `References` may be missing. Attachment and inline image fidelity have limited coverage.
+
+The command processes only the selected folder. It requires an existing PST and Outlook folder, leaves source messages in place, and skips non-mail items and existing output files. Outlook keeps the source store attached after the export. `--timeout` / `-t` controls the Outlook activation probe.
+
+An attached email or an Exchange address without a usable SMTP address causes the export for that item to fail. The command logs the failure, continues with the remaining items, and returns a nonzero status if any item fails. A temporary-file cleanup warning leaves the export result intact.
+
+Library callers can use `OutlookStore.ExportEml(pstFilePath, folderPath, outputDirectory)`.
 
 ###### merge-folders
 Sometimes, folders get duplicated, like in the following manner:

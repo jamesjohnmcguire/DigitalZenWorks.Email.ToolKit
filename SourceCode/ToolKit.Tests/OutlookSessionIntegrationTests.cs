@@ -145,13 +145,12 @@ internal sealed class OutlookSessionIntegrationTests
 	}
 
 	/// <summary>
-	/// Verifies an existing detached PST is attached only when creation is
-	/// allowed; lookup alone leaves the file detached.
+	/// Verifies either flag value can attach an existing detached PST.
 	/// </summary>
-	/// <param name="createIfMissing">Whether attachment is allowed.</param>
+	/// <param name="createIfMissing">Whether file creation is allowed.</param>
 	[TestCase(false)]
 	[TestCase(true)]
-	public void GetStoreAttachesExistingPstOnlyWhenRequested(
+	public void GetStoreAttachesExistingPst(
 		bool createIfMissing)
 	{
 		using OutlookTestContext context = new();
@@ -168,16 +167,8 @@ internal sealed class OutlookSessionIntegrationTests
 		{
 			Assert.That(File.Exists(path), Is.True);
 
-			if (createIfMissing)
-			{
-				Assert.That(store, Is.Not.Null);
-				Assert.That(context.CountStores(path), Is.EqualTo(1));
-			}
-			else
-			{
-				Assert.That(store, Is.Null);
-				Assert.That(context.CountStores(path), Is.Zero);
-			}
+			Assert.That(store, Is.Not.Null);
+			Assert.That(context.CountStores(path), Is.EqualTo(1));
 		}
 	}
 

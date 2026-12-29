@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using DigitalZenWorks.CommandLine.Commands;
@@ -97,6 +98,39 @@ internal static class Commands
 	}
 
 	/// <summary>
+	/// Deletes one item from a PST file.
+	/// </summary>
+	/// <param name="outlook">The service used to connect to Outlook.</param>
+	/// <param name="command">The validated PST file path and entry ID.
+	/// </param>
+	/// <returns>Zero if the item was deleted; otherwise -1.</returns>
+	internal static int DeleteItem(IOutlookService outlook, Command command)
+	{
+		int result = -1;
+
+		bool connected = OutlookConnect(outlook, command);
+
+		if (connected == true)
+		{
+			string storePath =
+				CommandsOptions.GetStorePath(command.Parameters);
+			CommandOption entryId = command.GetOption("i", "entry-id");
+
+			IOutlookSession session = outlook.Session;
+			OutlookStore store = OutlookStore.FromSession(session);
+
+			bool success = store.DeleteItem(storePath, entryId.Parameter);
+
+			if (success == true)
+			{
+				result = 0;
+			}
+		}
+
+		return result;
+	}
+
+	/// <summary>
 	/// Displays details of an Outlook item identified by its entry ID.
 	/// </summary>
 	/// <param name="outlook">The service used to connect to Outlook.</param>
@@ -167,6 +201,63 @@ internal static class Commands
 	}
 
 	/// <summary>
+	/// Exports the selected folder's mail as EML files.
+	/// </summary>
+	/// <param name="outlook">The service used to connect to Outlook.</param>
+	/// <param name="command">The source paths and output directory.</param>
+	/// <returns>Zero for a complete export; otherwise -1.</returns>
+	internal static int ExportEml(IOutlookService outlook, Command command)
+	{
+		int result = -1;
+
+		bool valid = CommandsOptions.ValidateEmlExport(
+			command,
+			command.Parameters,
+			out string errorMessage);
+
+		if (valid == false)
+		{
+			Log.Error(errorMessage);
+		}
+		else
+		{
+			string storePath =
+				CommandsOptions.GetStorePath(command.Parameters);
+			string folderPath =
+				CommandsOptions.GetFolderPath(command.Parameters);
+			string outputDirectory =
+				CommandsOptions.GetOutputDirectory(command.Parameters);
+
+			bool connected = OutlookConnect(outlook, command);
+
+			if (connected == true)
+			{
+				IOutlookSession session = outlook.Session;
+				OutlookStore store = OutlookStore.FromSession(session);
+
+				try
+				{
+					bool success = store.ExportEml(
+						storePath, folderPath, outputDirectory);
+
+					if (success == true)
+					{
+						result = 0;
+					}
+				}
+				catch (COMException exception)
+				{
+					Log.Error("Unable to export EML from folder '" +
+						folderPath + "' in PST '" + storePath + "': " +
+						exception.Message);
+				}
+			}
+		}
+
+		return result;
+	}
+
+	/// <summary>
 	/// Writes folder names in alphabetical order to the console.
 	/// </summary>
 	/// <param name="outlook">The service used to connect to Outlook.</param>
@@ -195,18 +286,28 @@ internal static class Commands
 				folderPath = OutlookFolder.NormalizePath(folderPath);
 			}
 
-			IList<string> folderNames =
-				outlookStore.ListFolders(pstFilePath, folderPath, recurse);
-
-			IOrderedEnumerable<string> sortedFolderName =
-				folderNames.OrderBy(x => x);
-
-			foreach (string folderName in sortedFolderName)
+			try
 			{
-				Console.WriteLine(folderName);
-			}
+				IList<string> folderNames = outlookStore.ListFolders(
+					pstFilePath, folderPath, recurse);
 
-			result = 0;
+				IOrderedEnumerable<string> sortedFolderName =
+					folderNames.OrderBy(x => x);
+
+				foreach (string folderName in sortedFolderName)
+				{
+					Console.WriteLine(folderName);
+				}
+
+				result = 0;
+			}
+			catch (System.Exception exception) when
+				(exception is COMException ||
+				exception is InvalidOperationException)
+			{
+				Log.Error("Unable to list folders of " + pstFilePath +
+					" " + folderPath + ": " + exception.Message);
+			}
 		}
 
 		return result;
@@ -239,15 +340,25 @@ internal static class Commands
 				folderPath = OutlookFolder.NormalizePath(folderPath);
 			}
 
-			IList<string> entryIds =
-				outlookStore.GetIds(pstFilePath, folderPath);
-
-			foreach (string entryId in entryIds)
+			try
 			{
-				Console.WriteLine(entryId);
-			}
+				IList<string> entryIds =
+					outlookStore.GetIds(pstFilePath, folderPath);
 
-			result = 0;
+				foreach (string entryId in entryIds)
+				{
+					Console.WriteLine(entryId);
+				}
+
+				result = 0;
+			}
+			catch (System.Exception exception) when
+				(exception is COMException ||
+				exception is InvalidOperationException)
+			{
+				Log.Error("Unable to list entry IDs of " + pstFilePath +
+					" " + folderPath + ": " + exception.Message);
+			}
 		}
 
 		return result;
@@ -648,6 +759,35 @@ internal static class Commands
 				errorMessage =
 					"The --count (-c) value must be a positive integer.";
 			}
+		}
+
+		return errorMessage;
+	}
+
+	/// <summary>
+	/// Validates delete arguments before any Outlook connection.
+	/// </summary>
+	/// <param name="command">The command with the PST file path and entry ID.
+	/// </param>
+	/// <returns>Null if the arguments are valid; otherwise, the error message.
+	/// </returns>
+	internal static string ValidateDeleteItem(Command command)
+	{
+		string errorMessage = null;
+		CommandOption entryId = command.GetOption("i", "entry-id");
+
+		bool countValid = CommandsOptions.HasArgumentCount(
+			command.Parameters, 1, 1);
+
+		if (countValid == false ||
+			string.IsNullOrWhiteSpace(entryId?.Parameter) == true)
+		{
+			errorMessage = "Usage: delete <PST> --entry-id <id>.";
+		}
+		else if (CommandsOptions.IsValidPstFile(command.Parameters[0]) == false)
+		{
+			errorMessage = "Invalid or missing source PST: " +
+				command.Parameters[0];
 		}
 
 		return errorMessage;
